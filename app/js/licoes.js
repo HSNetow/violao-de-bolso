@@ -65,8 +65,110 @@
       o.extra || null,
       el('div', { class: 'linha-botoes coluna' }, ...(o.botoes || []).map((b) => el('button', { class: 'bt' + (b.primario ? '' : ' bt-secundario'), onclick: b.acao }, b.texto)))
     );
+    const ult = window.Pista && window.Pista.ultimo;
+    if (ult && Date.now() - ult.quando < 4000 && ult.maiorCombo >= 4) {
+      cont.querySelector('.resultado-topo').append(el('div', { class: 'selo-combo' }, el('b', null, String(ult.maiorCombo)), el('span', null, 'batidas seguidas, o seu recorde nesta rodada')));
+      window.Pista.ultimo = null;
+    }
     palco.corpo.append(cont);
     if (o.estrelas > 0) M.somSucesso();
+    animarNumeros(cont);
+    if (o.estrelas >= 2) confete(o.estrelas === 3 ? 180 : 90);
+  }
+
+  // números do resultado contam de zero até o valor
+  function animarNumeros(raiz) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    raiz.querySelectorAll('.resultado-linhas dd, .resultado-xp, .selo-combo b').forEach((e) => {
+      const txt = e.textContent, m = /\d+/.exec(txt);
+      if (!m) return;
+      const alvo = Number(m[0]), t0 = performance.now(), dur = 650 + Math.min(500, alvo * 4);
+      const passo = (t) => {
+        const k = Math.min(1, (t - t0) / dur), v = Math.round(alvo * (1 - Math.pow(1 - k, 3)));
+        e.textContent = txt.slice(0, m.index) + v + txt.slice(m.index + m[0].length);
+        if (k < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    });
+  }
+  function confete(n) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = el('canvas', { class: 'confete', 'aria-hidden': 'true' });
+    document.body.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), Wc = window.innerWidth, Hc = window.innerHeight;
+    cv.width = Wc * dpr; cv.height = Hc * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const cs = getComputedStyle(document.documentElement);
+    const cores = ['--acento', '--ouro', '--ok', '--bom', '--texto'].map((v) => cs.getPropertyValue(v).trim());
+    const ps = Array.from({ length: n }, () => ({
+      x: Wc / 2 + (Math.random() - 0.5) * Wc * 0.3, y: Hc * 0.32, vx: (Math.random() - 0.5) * 14, vy: -6 - Math.random() * 12,
+      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4, w: 5 + Math.random() * 6, h: 8 + Math.random() * 8, c: cores[Math.floor(Math.random() * cores.length)]
+    }));
+    const t0 = performance.now();
+    const passo = (t) => {
+      const k = (t - t0) / 2600;
+      g.clearRect(0, 0, Wc, Hc);
+      ps.forEach((p) => { p.x += p.vx; p.y += p.vy; p.vy += 0.38; p.vx *= 0.985; p.r += p.vr;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.max(0, 1 - k * k); g.fillStyle = p.c;
+        g.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.r * 2)), p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 1); g.restore(); });
+      if (k < 1) requestAnimationFrame(passo); else cv.remove();
+    };
+    requestAnimationFrame(passo);
+  }
+
+  // ---------- Forma de onda real da gravação ----------
+  const cacheOndas = new Map();
+  async function picosDaGravacao(blob, n) {
+    const chave = blob.size + ':' + n;
+    if (cacheOndas.has(chave)) return cacheOndas.get(chave);
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new AC(1, 2, 22050);
+    const buf = await new Promise((ok, falha) => { blob.arrayBuffer().then((ab) => { const p = ctx.decodeAudioData(ab, ok, falha); if (p && p.catch) p.catch(falha); }, falha); });
+    const d = buf.getChannelData(0), passo = Math.max(1, Math.floor(d.length / n)), out = new Float32Array(n);
+    let max = 0;
+    for (let i = 0; i < n; i++) { let m = 0; for (let j = i * passo, fimJ = Math.min(d.length, (i + 1) * passo); j < fimJ; j += 4) { const v = Math.abs(d[j]); if (v > m) m = v; } out[i] = m; if (m > max) max = m; }
+    for (let i = 0; i < n; i++) out[i] = Math.pow(out[i] / (max || 1), 0.75);
+    const res = { picos: out, duracao: buf.duration };
+    cacheOndas.set(chave, res);
+    return res;
+  }
+  const corDoAcorde = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360; return 'hsl(' + ((h * 7 + 20) % 360) + ' 70% 62%)'; };
+  async function desenharOnda(cv, blob, gravacao, o) {
+    const op = o || {};
+    try {
+      const n = op.barras || 160;
+      const { picos, duracao } = await picosDaGravacao(blob, n);
+      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      const larg = cv.clientWidth || 320, alt = cv.clientHeight || 80;
+      cv.width = larg * dpr; cv.height = alt * dpr;
+      const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      const cs = getComputedStyle(document.documentElement);
+      const acento = cs.getPropertyValue('--acento').trim(), bom = cs.getPropertyValue('--bom').trim(), texto2 = cs.getPropertyValue('--texto-2').trim();
+      const meio = op.rotulos ? alt * 0.52 : alt / 2, bw = larg / n;
+      const grad = g.createLinearGradient(0, 0, larg, 0); grad.addColorStop(0, acento); grad.addColorStop(1, bom);
+      const t0 = performance.now(), dur = op.animar === false ? 1 : 900;
+      const desenhar = (t) => {
+        const k = Math.min(1, (t - t0) / dur);
+        g.clearRect(0, 0, larg, alt);
+        if (gravacao && op.rotulos) gravacao.marcas.forEach((mk, i) => {
+          const xa = mk.ini / duracao * larg, xb = Math.min(mk.fim, duracao) / duracao * larg;
+          g.fillStyle = i % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.07)'; g.fillRect(xa, 0, xb - xa, alt);
+          g.fillStyle = texto2; g.font = '600 10px Inter, sans-serif'; g.textAlign = 'left'; g.fillText(mk.nome.toUpperCase(), xa + 4, 11);
+        });
+        g.fillStyle = grad;
+        for (let i = 0; i < n; i++) {
+          const atraso = i / n * 0.6, kk = Math.max(0, Math.min(1, (k - atraso) / 0.4));
+          const h = Math.max(1.5, picos[i] * (meio - (op.rotulos ? 14 : 4)) * (1 - Math.pow(1 - kk, 3)));
+          g.fillRect(i * bw + bw * 0.18, meio - h, bw * 0.64, h * 2);
+        }
+        if (gravacao && op.acordes) gravacao.acordes.forEach(([t, id]) => {
+          if (!id) return;
+          g.fillStyle = corDoAcorde(id); g.beginPath(); g.arc(t / duracao * larg, alt - 4, 2.6, 0, Math.PI * 2); g.fill();
+        });
+        if (k < 1) requestAnimationFrame(desenhar);
+      };
+      requestAnimationFrame(desenhar);
+    } catch (e) { cv.hidden = true; }
   }
 
   function proximaLicao(id) {
@@ -931,6 +1033,7 @@
     const faltando = E.acordesFaltando(m);
     const status = el('p', { class: 'nota' }, 'Procurando a gravação neste aparelho...');
     const escada = el('ol', { class: 'etapas' });
+    const ondaGrande = el('canvas', { class: 'onda grande', hidden: true, 'aria-label': 'Forma de onda da gravação, com as partes da música' });
     const arq = el('input', { type: 'file', accept: 'audio/*', id: 'grav-arq-' + m.id, hidden: true });
     const btArq = el('button', { class: 'bt bt-secundario bt-pequeno', onclick: () => arq.click() }, 'Escolher o arquivo de áudio');
     const vel = el('select', { id: 'grav-vel-' + m.id }, ...[[1, 'Velocidade normal'], [0.85, '85% (mais devagar)'], [0.75, '75% (bem devagar)']].map(([v, t]) => el('option', { value: String(v), selected: pref.velGrav === v }, t)));
@@ -942,6 +1045,7 @@
     aj.addEventListener('input', () => { pref.ajuste = Number(aj.value); mostrarAj(); guardar(); });
 
     function montar(blob) {
+      ondaGrande.hidden = false; desenharOnda(ondaGrande, blob, g, { rotulos: true, acordes: true, barras: 220 });
       status.textContent = 'Você toca junto com a gravação original. Use fone de ouvido para o app ouvir só o seu violão.';
       btArq.textContent = 'Trocar o arquivo';
       escada.innerHTML = '';
@@ -972,6 +1076,7 @@
       faltando.length ? el('div', { class: 'falta-acordes' },
         el('b', null, faltando.length === 1 ? 'Falta 1 acorde para esta música' : 'Faltam ' + faltando.length + ' acordes para esta música'),
         el('div', { class: 'linha-botoes' }, ...faltando.map((id) => el('button', { class: 'bt bt-pequeno', onclick: () => rodarLicao(C.LICOES.find((l) => l.tipo === 'acorde' && l.acorde === id)) }, 'Aprender ' + T.ACORDES[id].nome)))) : null,
+      ondaGrande,
       chipsAcordes(m.acordes, g.capo || 0),
       el('div', { class: 'rotulo' }, 'O caminho até tocar a música'),
       status, escada,
@@ -1370,5 +1475,5 @@
   function afinadorLivre() { const p = abrirPalco('Afinador'); licaoAfinar(p, null); }
   function calibrarLivre() { const p = abrirPalco('Sincronizar'); licaoCalibrar(p, null); }
 
-  window.Licoes = { treinoDoDia, ritmoLivre, rodarLicao, abrirMusica, nivelamento, detectorLivre, metronomoLivre, trocaLivre, afinadorLivre, calibrarLivre, BASICOS, WW };
+  window.Licoes = { Gravacoes, desenharOnda, confete, treinoDoDia, ritmoLivre, rodarLicao, abrirMusica, nivelamento, detectorLivre, metronomoLivre, trocaLivre, afinadorLivre, calibrarLivre, BASICOS, WW };
 })();

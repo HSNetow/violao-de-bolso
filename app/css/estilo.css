@@ -521,3 +521,80 @@ select { background: var(--superficie-2); border: 1px solid var(--linha); border
 .fita-notas span.atual { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 18%, var(--superficie)); }
 .fita-notas span.feito { border-color: var(--ok); color: var(--ok); }
 .trecho.aprender { border-color: var(--bom); }
+
+/* =================== Camada de espetáculo =================== */
+@keyframes palcoEntrar { from { transform: translateY(28px) scale(0.985); } }
+@keyframes surgir { from { transform: translateY(14px); } }
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes respirar { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--acento) 18%, transparent), 0 18px 50px -20px var(--acento); } }
+@keyframes piscarBorda { 50% { border-color: var(--acento); box-shadow: 0 0 22px -4px var(--acento); } }
+@keyframes contar { 0% { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+.palco { animation: palcoEntrar 0.38s cubic-bezier(.2,.9,.3,1.1) both; }
+.palco-corpo > * { animation: surgir 0.45s cubic-bezier(.2,.8,.3,1) both; }
+.palco-corpo > *:nth-child(2) { animation-delay: 0.05s; }
+.palco-corpo > *:nth-child(3) { animation-delay: 0.1s; }
+.conteudo > * { animation: surgir 0.5s cubic-bezier(.2,.8,.3,1) both; }
+.conteudo > *:nth-child(2) { animation-delay: 0.06s; }
+.conteudo > *:nth-child(3) { animation-delay: 0.12s; }
+.conteudo > *:nth-child(4) { animation-delay: 0.18s; }
+::view-transition-old(root) { animation: 0.18s ease-in both saidaVT; }
+::view-transition-new(root) { animation: 0.32s cubic-bezier(.2,.8,.3,1) both entradaVT; }
+@keyframes saidaVT { to { opacity: 0; transform: translateX(-12px); } }
+@keyframes entradaVT { from { opacity: 0; transform: translateX(16px); } }
+
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--acento) 10%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, color-mix(in srgb, var(--bom) 7%, transparent), transparent 60%),
+    var(--fundo);
+  background-attachment: fixed;
+}
+
+/* Sua música: disco girando e forma de onda */
+.cartao-foco { position: relative; overflow: hidden; animation: respirar 4s ease-in-out infinite, surgir 0.5s both; padding-right: 128px; }
+.disco { position: absolute; right: -34px; top: 50%; width: 150px; height: 150px; margin-top: -75px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, #0d0a08 0 2px, #1d1713 2px 3px), #111;
+  box-shadow: inset 0 0 0 1px #3a2f27, 0 10px 40px -10px #000; animation: girar 6s linear infinite; }
+.disco::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 20%, rgba(255,255,255,0.08) 25%, transparent 32% 70%, rgba(255,255,255,0.06) 75%, transparent 82%); }
+.disco-rotulo { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle, var(--fundo) 0 4px, var(--acento) 5px); color: var(--acento-texto); font-family: var(--fonte-acorde); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em; }
+.cartao-foco .linha-botoes, .cartao-foco p, .cartao-foco .cm-acordes { position: relative; z-index: 1; }
+.onda { display: block; width: 100%; }
+.onda.mini { height: 38px; max-width: 320px; opacity: 0.95; }
+.onda.grande { height: 96px; border-radius: 12px; background: color-mix(in srgb, var(--fundo) 60%, transparent); border: 1px solid var(--linha); }
+@media (max-width: 420px) { .cartao-foco { padding-right: 96px; } .disco { width: 120px; height: 120px; margin-top: -60px; right: -44px; } }
+
+/* Pista: palco escuro e alto */
+.pista-canvas-caixa { height: clamp(300px, 52vh, 600px); }
+@media (min-height: 760px) { .pista-canvas-caixa { height: clamp(300px, 52vh, 600px); } }
+.pista-canvas { background: radial-gradient(120% 80% at 50% 0%, #241b15, #0e0b09 70%); border-color: #2c241e; }
+.pista-julgamento { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pista-contagem.mostrar { animation: contar 0.5s cubic-bezier(.2,.9,.3,1.3); }
+.pista-agora { position: relative; overflow: hidden;
+  background-image: linear-gradient(var(--acento), var(--acento)); background-repeat: no-repeat; background-position: left bottom;
+  background-size: calc(var(--prog, 0) * 100%) 4px; }
+.pista-agora.ouvindo-ok { background-image: linear-gradient(var(--ok), var(--ok)); }
+.pista-depois.iminente { opacity: 1; animation: piscarBorda 0.5s ease-in-out infinite; }
+
+/* Resultado */
+.confete { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+.selo-combo { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; max-width: 100%; text-align: center; padding: 8px 16px; border-radius: 18px; background: color-mix(in srgb, var(--ouro) 14%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--ouro) 50%, var(--linha)); }
+.selo-combo b { font-family: var(--fonte-acorde); font-size: 1.6rem; color: var(--ouro); line-height: 1; }
+.selo-combo span { color: var(--texto-2); font-size: 0.82rem; }
+.resultado-topo h2 { background: linear-gradient(90deg, var(--texto), var(--acento-forte), var(--texto)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: brilhoTexto 2.4s linear infinite; }
+@keyframes brilhoTexto { to { background-position: -200% 0; } }
+
+/* Botões com profundidade e brilho ao toque */
+.bt { position: relative; overflow: hidden; }
+.bt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform 0.6s; }
+.bt:hover::after, .bt:focus-visible::after { transform: translateX(120%); }
+.no-botao, .ferramenta, .cartao-musica, .secao, .trecho { transition: transform 0.18s cubic-bezier(.2,.9,.3,1.4), border-color 0.2s, box-shadow 0.2s; }
+.no-botao:active, .ferramenta:active, .cartao-musica:active, .secao:active, .trecho:active { transform: scale(0.96); }
+.ferramenta:hover, .cartao-musica:hover { border-color: color-mix(in srgb, var(--acento) 50%, var(--linha)); box-shadow: 0 12px 30px -18px var(--acento); }
+.etapa.atual { animation: respirar 3.2s ease-in-out infinite; }
+.no.feita .no-botao { background: radial-gradient(circle at 30% 25%, var(--acento-forte), var(--acento) 60%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .palco, .palco-corpo > *, .conteudo > *, .cartao-foco, .disco, .etapa.atual, .resultado-topo h2, .pista-depois.iminente { animation: none !important; }
+}

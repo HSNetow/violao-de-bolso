@@ -35,7 +35,7 @@
     const v = (n) => cs.getPropertyValue(n).trim();
     return {
       fundo: v('--superficie'), linha: v('--linha'), texto: v('--texto'), texto2: v('--texto-2'),
-      acento: v('--acento'), ok: v('--ok'), bom: v('--bom'), erro: v('--erro'), sup2: v('--superficie-2'),
+      acento: v('--acento'), ouro: v('--ouro'), ok: v('--ok'), bom: v('--bom'), erro: v('--erro'), sup2: v('--superficie-2'),
       fonteNome: v('--fonte-acorde') || 'sans-serif'
     };
   }
@@ -125,6 +125,7 @@
       const offQuadro = (r) => {
         const fr = Math.max(0, Math.min(1, (r.db + 60) / 50));
         medidor.firstChild.style.width = (fr * 100).toFixed(0) + '%';
+        nivelMic = r.temSinal ? nivelMic * 0.4 + fr * 0.6 : nivelMic * 0.6;
         if (r.temSinal) { tempoAcum += 0.07; if (tempoAcum > 5) { window.Estado.somarTempo(tempoAcum); tempoAcum = 0; } }
         if (!cfg.avaliarAcordes || !blocos.length) return;
         const tb = cfg.relogio ? cfg.relogio() - (M.agora() - r.t + 0.17) / batida : (r.t - 0.17 - t0) / batida;
@@ -139,6 +140,7 @@
         }
       };
       const offAtaque = (ev) => {
+        kickCordas = 1;
         if (!cfg.avaliarRitmo) return;
         const tb = cfg.relogio ? cfg.relogio() - (M.agora() - ev.tAjustado) / batida : (ev.tAjustado - t0) / batida;
         if (tb < -0.5 || tb > cfg.total + 0.5) return;
@@ -153,6 +155,7 @@
           const desvio = (tb - melhor.tempo) * batida;
           desvios.push(desvio);
           mostrarJulgamento(melhor.estado, desvio);
+          acertou(melhor.estado, melhor);
         } else if (tb > -0.3) {
           extras++;
         }
@@ -198,128 +201,266 @@
           else cartaoDepois.append(el('div', { class: 'rotulo' }, 'Depois'), el('div', { class: 'pista-nome pequeno' }, idx < blocos.length - 1 ? 'mesmo' : 'fim'));
         }
         cartaoAgora.classList.toggle('ouvindo-ok', performance.now() - ultimoOk < 350);
+        cartaoAgora.style.setProperty('--prog', Math.max(0, Math.min(1, (tb - atual.inicio) / atual.dur)).toFixed(3));
+        cartaoDepois.classList.toggle('iminente', !!prox && prox === blocos[idx + 1] && tb >= 0 && (atual.inicio + atual.dur - tb) * batida < 1.1);
       }
 
-      // ---------- Desenho ----------
-      function caixa(x, y, w, h, r) {
-        g.beginPath();
-        g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
-        g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
-        g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+      // ---------- Efeitos: partículas, sequência, cordas ----------
+      const particulas = [], textos = [];
+      let combo = 0, maiorCombo = 0, kickCordas = 0, nivelMic = 0, pulsoLinha = 0, tremor = 0, ultimoMs = performance.now(), tempoAnim = 0;
+      const geo = { cx: 0, yHit: 0, wHit: 0 };
+      const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const vibrar = (p) => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { /* sem vibração */ } };
+      function hexA(h, a) {
+        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((h || '').trim());
+        if (!m) return h;
+        return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+      }
+      function explodir(x, y, c, n, forca) {
+        if (reduzir) n = Math.ceil(n / 4);
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2, v = (0.35 + Math.random()) * forca;
+          particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - forca * 0.55, vida: 1, cor: c, tam: 1.2 + Math.random() * 2.8 });
+        }
+        if (particulas.length > 600) particulas.splice(0, particulas.length - 600);
+      }
+      function flutuar(txt, c, grande) { textos.push({ txt, cor: c, vida: 1, grande: !!grande }); if (textos.length > 5) textos.shift(); }
+      function multiplicador() { return Math.min(4, 1 + Math.floor(combo / 8)); }
+      function acertou(estado, b, rotulo) {
+        combo++; maiorCombo = Math.max(maiorCombo, combo); pulsoLinha = 1;
+        const c = estado === 'perfeito' ? cor.ok : cor.bom;
+        const x = b && b.xAlvo !== undefined ? b.xAlvo : geo.cx;
+        explodir(x, geo.yHit, c, estado === 'perfeito' ? 26 : 14, estado === 'perfeito' ? 5 : 3.5);
+        flutuar(rotulo || (estado === 'perfeito' ? 'Perfeito' : 'Bom'), c);
+        if (combo % 8 === 0) {
+          flutuar(combo + ' seguidas · x' + multiplicador(), cor.ouro, true);
+          if (!reduzir) tremor = 7;
+          vibrar([15, 40, 15]);
+          explodir(geo.cx, geo.yHit, cor.ouro, 50, 7);
+        } else if (estado === 'perfeito') vibrar(8);
+      }
+      function errou(b) {
+        if (combo >= 8) flutuar('Sequência perdida', cor.erro);
+        combo = 0;
+        explodir(b && b.xAlvo !== undefined ? b.xAlvo : geo.cx, geo.yHit, cor.erro, 6, 1.5);
+      }
+      function fechouBloco(bl) {
+        if (bl.estado === 'ok') {
+          for (let i = 0; i < 5; i++) explodir(geo.cx + (i - 2) * geo.wHit * 0.2, geo.yHit, cor.ok, 6, 3);
+          if (!cfg.avaliarRitmo) acertou('perfeito', null, T.ACORDES[bl.id].nome + ' ✓');
+        } else if (!cfg.avaliarRitmo) {
+          flutuar(T.ACORDES[bl.id].nome + (bl.viu ? ': soou ' + bl.viu : ': não ouvi'), cor.erro);
+          errou(null);
+        }
       }
       function seta(x, y, dir, tam, corS, larg) {
         g.strokeStyle = corS; g.lineWidth = larg; g.lineCap = 'round'; g.lineJoin = 'round';
         const s = dir === 'baixo' ? 1 : -1;
         g.beginPath();
         g.moveTo(x, y - s * tam); g.lineTo(x, y + s * tam);
-        g.moveTo(x - tam * 0.55, y + s * tam * 0.45); g.lineTo(x, y + s * tam); g.lineTo(x + tam * 0.55, y + s * tam * 0.45);
+        g.moveTo(x - tam * 0.6, y + s * tam * 0.4); g.lineTo(x, y + s * tam); g.lineTo(x + tam * 0.6, y + s * tam * 0.4);
         g.stroke();
       }
+      const POS_CORDA = (i) => -0.72 + i * 0.288; // 0 = 6ª corda (esquerda) ... 5 = 1ª corda
 
+      // ---------- Desenho: estrada em perspectiva ----------
       function desenhar(tb) {
+        const agoraMs = performance.now();
+        const dt = Math.min(0.05, (agoraMs - ultimoMs) / 1000); ultimoMs = agoraMs; tempoAnim += dt;
         g.clearRect(0, 0, W, H);
-        const xToque = Math.max(56, W * 0.22);
-        const ppb = Math.max(44, Math.min(120, (W - xToque) / 5)) * (cfg.zoom || 1);
-        const x = (b) => xToque + (b - tb) * ppb;
-        const temAcordes = blocos.length > 0;
-        const yA = 14, hA = temAcordes ? Math.min(64, H * 0.36) : 0;
-        const yB = temAcordes ? yA + hA + 18 : 18, hB = H - yB - 22;
-        const yMeio = yB + hB / 2;
-        // linhas de tempo
-        const bIni = Math.floor(tb - xToque / ppb) - 1, bFim = Math.ceil(tb + (W - xToque) / ppb) + 1;
-        if (!cfg.semGrade) for (let b = Math.max(-contagem, bIni); b <= Math.min(cfg.total, bFim); b++) {
-          const xb = x(b);
-          g.strokeStyle = cor.linha; g.lineWidth = b % 4 === 0 ? 2 : 1;
-          g.globalAlpha = b % 4 === 0 ? 0.9 : 0.45;
-          g.beginPath(); g.moveTo(xb, yA - 6); g.lineTo(xb, H - 16); g.stroke();
-          g.globalAlpha = 1;
-          if (b >= 0 && b < cfg.total) {
-            g.fillStyle = cor.texto2; g.font = '600 11px ' + cor.fonteNome; g.textAlign = 'center';
-            g.fillText(String((b % 4) + 1), xb, H - 3);
-            if (temColcheias) g.fillText('e', x(b + 0.5), H - 3);
+        g.save();
+        if (tremor > 0.3) { g.translate((Math.random() - 0.5) * tremor, (Math.random() - 0.5) * tremor); tremor *= 0.86; } else tremor = 0;
+        const fase = cfg.grade ? fracBatida(tb) : ((tb % 1) + 1) % 1;
+        const luz = Math.pow(1 - fase, 3);
+        const emChamas = combo >= 16;
+        const cx = W / 2, yH = Math.max(8, H * 0.04), yHit = H * 0.8;
+        const wHit = Math.min(W * 0.94, 640), wFar = wHit * 0.15;
+        geo.cx = cx; geo.yHit = yHit; geo.wHit = wHit;
+        const VIS = 2.9 / (cfg.zoom || 1), K = 3.4, UMAX = 1.25;
+        const pMin = 1 / (1 + UMAX * K);
+        const q = (u) => (u >= 0 ? (1 / (1 + u * K) - pMin) / (1 - pMin) : 1 + (-u) * 1.6);
+        const Y = (qq) => yH + (yHit - yH) * qq;
+        const Wd = (qq) => wFar + (wHit - wFar) * qq;
+        const uDe = (b) => (b - tb) * batida / VIS;
+        const qFundo = (H - yH) / (yHit - yH), wFundo = Wd(qFundo);
+
+        // luzes de palco que pulsam no tempo
+        const spot = (x, c) => {
+          const rg = g.createRadialGradient(x, -H * 0.05, 0, x, -H * 0.05, H * 0.95);
+          rg.addColorStop(0, hexA(c, 0.08 + 0.16 * luz)); rg.addColorStop(1, hexA(c, 0));
+          g.fillStyle = rg; g.fillRect(0, 0, W, H);
+        };
+        spot(W * 0.12, cor.acento); spot(W * 0.88, emChamas ? cor.acento : cor.bom);
+
+        // a estrada
+        g.beginPath(); g.moveTo(cx - wFar / 2, yH); g.lineTo(cx + wFar / 2, yH); g.lineTo(cx + wFundo / 2, H); g.lineTo(cx - wFundo / 2, H); g.closePath();
+        const gr = g.createLinearGradient(0, yH, 0, H);
+        gr.addColorStop(0, hexA(cor.sup2, 0)); gr.addColorStop(0.3, hexA(cor.sup2, 0.75)); gr.addColorStop(1, hexA(cor.fundo, 0.98));
+        g.fillStyle = gr; g.fill();
+        const trilho = (lado) => { g.beginPath(); g.moveTo(cx + lado * wFar / 2, yH); g.lineTo(cx + lado * wFundo / 2, H); };
+        g.lineWidth = emChamas ? 3.5 : 2.5;
+        g.strokeStyle = emChamas ? cor.acento : hexA(cor.texto2, 0.35);
+        g.shadowColor = cor.acento; g.shadowBlur = emChamas ? 14 + 8 * Math.sin(tempoAnim * 14) : 0;
+        trilho(-1); g.stroke(); trilho(1); g.stroke(); g.shadowBlur = 0;
+        if (emChamas && !reduzir && Math.random() < 0.7) { const lado = Math.random() < 0.5 ? -1 : 1, qq = 0.4 + Math.random() * 0.6; explodir(cx + lado * Wd(qq) / 2, Y(qq), cor.acento, 1, 1.4); }
+
+        // as 6 cordas, que vibram com o som do microfone
+        const amp = reduzir ? 0 : nivelMic * 3.2 + kickCordas * 8; kickCordas *= 0.9;
+        for (let i = 0; i < 6; i++) {
+          const rel = POS_CORDA(i), a = amp * (1 - i * 0.07);
+          g.beginPath();
+          for (let k = 0; k <= 30; k++) {
+            const qq = (k / 30) * qFundo, y = Y(qq), xb = cx + rel * Wd(qq) / 2;
+            const env = Math.exp(-Math.pow((y - yHit) / (H * 0.2), 2));
+            const off = a * env * Math.sin(tempoAnim * (40 + i * 9) + k * 0.9);
+            if (k === 0) g.moveTo(xb + off, y); else g.lineTo(xb + off, y);
           }
+          g.lineWidth = 2.4 - i * 0.28;
+          g.strokeStyle = hexA('#e3c79b', 0.16 + Math.min(0.55, a * 0.05));
+          g.stroke();
         }
-        if (cfg.grade) for (const gb of cfg.grade) {
-          const xb = x(gb.t);
-          if (xb < -10 || xb > W + 10) continue;
-          g.strokeStyle = cor.linha; g.lineWidth = gb.n === 1 ? 2 : 1; g.globalAlpha = gb.n === 1 ? 0.9 : 0.45;
-          g.beginPath(); g.moveTo(xb, yA - 6); g.lineTo(xb, H - 16); g.stroke();
-          g.globalAlpha = 1;
-          g.fillStyle = cor.texto2; g.font = '600 11px ' + cor.fonteNome; g.textAlign = 'center';
-          g.fillText(String(gb.n), xb, H - 3);
+
+        // tempos e compassos
+        const linhaTempo = (b, forte, rotulo) => {
+          const u = uDe(b); if (u < -0.3 || u > UMAX) return;
+          const qq = q(u), y = Y(qq), w = Wd(qq);
+          g.strokeStyle = hexA(cor.texto2, (forte ? 0.5 : 0.2) * Math.min(1, qq * 2 + 0.2));
+          g.lineWidth = forte ? 2 : 1;
+          g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx + w / 2, y); g.stroke();
+          if (rotulo && u >= 0) {
+            g.fillStyle = hexA(cor.texto2, 0.15 + 0.7 * qq);
+            g.font = '600 ' + Math.round(9 + 7 * qq) + 'px ' + cor.fonteNome; g.textAlign = 'right';
+            g.fillText(rotulo, cx - w / 2 - 6, y + 4);
+          }
+        };
+        if (cfg.grade) { for (const gb of cfg.grade) linhaTempo(gb.t, gb.n === 1, String(gb.n)); }
+        else if (!cfg.semGrade) {
+          for (let b = Math.max(-contagem, Math.floor(tb) - 1); b <= Math.min(cfg.total, Math.ceil(tb) + 14); b++) linhaTempo(b, ((b % 4) + 4) % 4 === 0, b >= 0 ? String((b % 4) + 1) : '');
         }
-        // marcas de seção
         (cfg.marcas || []).forEach((m) => {
-          const xm = x(m.inicio);
-          if (xm < -200 || xm > W) return;
-          g.fillStyle = cor.acento; g.font = '700 11px ' + cor.fonteNome; g.textAlign = 'left';
-          g.fillText(m.nome.toUpperCase(), xm + 4, yA - 2 + (temAcordes ? 0 : 0));
+          const u = uDe(m.inicio); if (u < 0 || u > UMAX) return;
+          const qq = q(u);
+          g.fillStyle = cor.acento; g.font = '700 ' + Math.round(10 + 9 * qq) + 'px ' + cor.fonteNome; g.textAlign = 'center';
+          g.fillText(m.nome.toUpperCase(), cx, Y(qq) - 10);
         });
-        // blocos de acorde
-        if (temAcordes) {
-          for (const bl of blocos) {
-            const xa = x(bl.inicio) + 2, xb = x(bl.inicio + bl.dur) - 2;
-            if (xb < 0 || xa > W) continue;
-            const atual = tb >= bl.inicio && tb < bl.inicio + bl.dur;
-            let fundo = cor.sup2, borda = cor.linha;
-            if (bl.estado === 'ok') { fundo = cor.ok; borda = cor.ok; }
-            else if (bl.estado === 'erro') { fundo = cor.erro; borda = cor.erro; }
-            else if (atual) { borda = cor.acento; }
-            g.globalAlpha = bl.estado ? 0.28 : 1;
-            caixa(xa, yA + 6, xb - xa, hA - 6, 8); g.fillStyle = fundo; g.fill();
-            g.globalAlpha = 1;
-            g.lineWidth = atual ? 2.5 : 1.2; g.strokeStyle = borda; g.stroke();
-            g.save(); caixa(xa, yA + 6, xb - xa, hA - 6, 8); g.clip();
-            g.fillStyle = bl.estado === 'ok' ? cor.ok : bl.estado === 'erro' ? cor.erro : cor.texto;
-            g.font = '700 ' + Math.round(hA * 0.46) + 'px ' + cor.fonteNome; g.textAlign = 'left'; g.textBaseline = 'middle';
-            g.fillText(T.ACORDES[bl.id].nome, Math.max(xa + 10, Math.min(xToque + 8, xb - 60)), yA + 6 + (hA - 6) / 2 + 1);
-            g.restore();
-            g.textBaseline = 'alphabetic';
+
+        // blocos de acorde: placas na estrada, com a linha de troca
+        for (const bl of blocos) {
+          const u0 = uDe(bl.inicio), u1 = uDe(bl.inicio + bl.dur);
+          if (u1 < -0.3 || u0 > UMAX) continue;
+          const qa = q(Math.max(-0.3, u0)), qb = q(Math.min(UMAX, u1));
+          const ya = Y(qa), yb = Y(qb), wa = Wd(qa), wb = Wd(qb);
+          const atual = tb >= bl.inicio && tb < bl.inicio + bl.dur;
+          let c = cor.sup2, alfa = 0.3;
+          if (bl.estado === 'ok') { c = cor.ok; alfa = 0.15; } else if (bl.estado === 'erro') { c = cor.erro; alfa = 0.15; } else if (atual) { c = cor.acento; alfa = 0.1 + 0.1 * luz; }
+          g.beginPath(); g.moveTo(cx - wb / 2, yb); g.lineTo(cx + wb / 2, yb); g.lineTo(cx + wa / 2, ya); g.lineTo(cx - wa / 2, ya); g.closePath();
+          g.fillStyle = hexA(c, alfa); g.fill();
+          if (u0 >= -0.3 && u0 <= UMAX) {
+            const qq = q(u0), y = Y(qq), w = Wd(qq);
+            const corL = bl.estado === 'ok' ? cor.ok : bl.estado === 'erro' ? cor.erro : cor.acento;
+            g.strokeStyle = corL; g.lineWidth = 1.5 + 3.5 * Math.min(1, qq); g.shadowColor = corL; g.shadowBlur = 10 * Math.min(1, qq);
+            g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx + w / 2, y); g.stroke(); g.shadowBlur = 0;
+            if (u0 >= 0) {
+              g.font = '700 ' + Math.round(12 + 36 * qq) + 'px ' + cor.fonteNome; g.textAlign = 'left'; g.textBaseline = 'bottom';
+              g.fillStyle = bl.estado === 'ok' ? cor.ok : bl.estado === 'erro' ? cor.erro : cor.texto;
+              g.globalAlpha = Math.min(1, 0.25 + qq);
+              g.fillText(T.ACORDES[bl.id].nome, cx - w / 2 + 8, y - 4);
+              g.globalAlpha = 1; g.textBaseline = 'alphabetic';
+            }
           }
         }
-        // trilho das batidas
-        caixa(4, yB, W - 8, hB, 10); g.fillStyle = cor.sup2; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1;
-        const tam = Math.min(15, hB * 0.3);
-        for (const f of fantasmas) {
-          const xf = x(f.tempo);
-          if (xf < -20 || xf > W + 20) continue;
-          g.fillStyle = cor.texto2; g.globalAlpha = 0.35;
-          g.beginPath(); g.arc(xf, yMeio, 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+
+        // batidas: gemas que descem pela estrada
+        for (const fa of fantasmas) {
+          const u = uDe(fa.tempo); if (u < -0.05 || u > UMAX) continue;
+          const qq = q(u);
+          g.strokeStyle = hexA(cor.texto2, 0.2 + 0.4 * qq); g.lineWidth = 1.5;
+          g.beginPath(); g.arc(cx, Y(qq), 2 + 5 * qq, 0, Math.PI * 2); g.stroke();
         }
-        for (const b of batidas) {
-          const xb = x(b.tempo);
-          if (xb < -20 || xb > W + 20) continue;
+        let proxima = null;
+        const xCorda = (rot, w) => (rot ? cx + POS_CORDA(6 - Number(rot)) * w / 2 : cx);
+        for (let i = batidas.length - 1; i >= 0; i--) {
+          const b = batidas[i], u = uDe(b.tempo);
+          b.xAlvo = xCorda(b.rotulo, wHit);
+          if (u > UMAX || u < -0.3) continue;
+          if ((b.estado === 'perfeito' || b.estado === 'bom') && u < 0.02) continue;
+          const qq = q(u), y = Y(qq), w = Wd(qq), x = xCorda(b.rotulo, w);
+          const r = 5 + 16 * Math.min(1.2, qq);
           let c = b.dir === 'baixo' ? cor.texto : cor.acento;
-          if (b.estado === 'perfeito') c = cor.ok;
-          else if (b.estado === 'bom') c = cor.bom;
-          else if (b.estado === 'perdeu') c = cor.erro;
-          g.globalAlpha = b.estado === 'perdeu' ? 0.55 : 1;
-          if (b.rotulo) { // dedilhado: mostra o número da corda
-            g.beginPath(); g.arc(xb, yMeio, tam * 1.05, 0, Math.PI * 2);
-            g.fillStyle = cor.sup2; g.fill(); g.lineWidth = 2.5; g.strokeStyle = c; g.stroke();
-            g.fillStyle = c; g.font = '700 ' + Math.round(tam * 1.25) + 'px ' + cor.fonteNome; g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.fillText(b.rotulo, xb, yMeio + 1); g.textBaseline = 'alphabetic';
-          } else seta(xb, yMeio, b.dir, b.dir === 'baixo' ? tam : tam * 0.8, c, b.dir === 'baixo' ? 3.4 : 2.6);
+          if (b.estado === 'perfeito') c = cor.ok; else if (b.estado === 'bom') c = cor.bom; else if (b.estado === 'perdeu') c = cor.erro;
+          g.globalAlpha = b.estado === 'perdeu' ? 0.4 : Math.min(1, 0.2 + qq * 1.2);
+          const gg = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+          gg.addColorStop(0, hexA(c, 1)); gg.addColorStop(1, hexA(c, 0.45));
+          g.fillStyle = gg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+          if (b.rotulo) {
+            g.fillStyle = cor.fundo; g.font = '700 ' + Math.round(r * 1.15) + 'px ' + cor.fonteNome; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText(b.rotulo, x, y + 1); g.textBaseline = 'alphabetic';
+          } else seta(x, y, b.dir, r * 0.5, cor.fundo, Math.max(1.6, r * 0.2));
           g.globalAlpha = 1;
+          if (!b.estado && u >= 0) proxima = b;
         }
-        // linha de toque
-        g.strokeStyle = cor.acento; g.lineWidth = 3;
-        g.shadowColor = cor.acento; g.shadowBlur = 10;
-        g.beginPath(); g.moveTo(xToque, 4); g.lineTo(xToque, H - 14); g.stroke();
+
+        // linha de toque, alvos e círculo de aproximação
+        const pul = pulsoLinha; pulsoLinha *= 0.88;
+        g.strokeStyle = cor.acento; g.lineWidth = 3 + 3 * pul + 2 * luz;
+        g.shadowColor = cor.acento; g.shadowBlur = 12 + 22 * pul;
+        g.beginPath(); g.moveTo(cx - wHit / 2, yHit); g.lineTo(cx + wHit / 2, yHit); g.stroke();
         g.shadowBlur = 0;
-        // a "mão": desce no tempo, sobe no "e", sem parar
-        if (mostrarMao) {
-          const fase = 2 * Math.PI * (cfg.grade ? fracBatida(tb) : tb);
-          const ym = yMeio + Math.sin(fase) * hB * 0.3;
-          const descendo = Math.cos(fase) > 0;
-          const xm = xToque - 26;
-          g.fillStyle = descendo ? cor.texto : cor.acento;
-          g.beginPath(); g.arc(xm, ym, 11, 0, Math.PI * 2); g.fill();
-          g.fillStyle = cor.fundo; g.font = '700 14px ' + cor.fonteNome; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.fillText(descendo ? '↓' : '↑', xm, ym + 1);
-          g.textBaseline = 'alphabetic';
+        const alvos = cfg.padrao === 'dedilhado' ? [0, 1, 2, 3, 4, 5].map((i) => cx + POS_CORDA(i) * wHit / 2) : [cx];
+        alvos.forEach((xa) => { g.beginPath(); g.arc(xa, yHit, 21 + 3 * pul, 0, Math.PI * 2); g.lineWidth = 2; g.strokeStyle = hexA(cor.acento, 0.45 + 0.45 * luz); g.stroke(); });
+        if (proxima) {
+          const u = uDe(proxima.tempo);
+          if (u < 0.32) {
+            const k = Math.max(0, u / 0.32);
+            g.beginPath(); g.arc(proxima.xAlvo, yHit, 21 + 58 * k, 0, Math.PI * 2);
+            g.lineWidth = 2.5; g.strokeStyle = hexA(proxima.dir === 'cima' ? cor.acento : cor.texto, 0.9 * (1 - k)); g.stroke();
+          }
         }
+
+        // a mão: sobe e desce no pulso, ao lado da linha
+        if (mostrarMao) {
+          const ang = 2 * Math.PI * fase;
+          const ym = yHit + Math.sin(ang) * 34, descendo = Math.cos(ang) > 0;
+          const xm = cx + wHit / 2 - 24;
+          g.fillStyle = descendo ? cor.texto : cor.acento;
+          g.beginPath(); g.arc(xm, ym, 13, 0, Math.PI * 2); g.fill();
+          seta(xm, ym, descendo ? 'baixo' : 'cima', 6, cor.fundo, 2.4);
+        }
+
+        // partículas (brilho somado)
+        g.globalCompositeOperation = 'lighter';
+        for (let i = particulas.length - 1; i >= 0; i--) {
+          const p = particulas[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.17; p.vx *= 0.98; p.vida -= dt * 1.5;
+          if (p.vida <= 0) { particulas.splice(i, 1); continue; }
+          g.globalAlpha = p.vida; g.fillStyle = p.cor;
+          g.beginPath(); g.arc(p.x, p.y, p.tam * (0.4 + p.vida * 0.6), 0, Math.PI * 2); g.fill();
+        }
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+
+        // textos que sobem
+        for (let i = textos.length - 1; i >= 0; i--) { textos[i].vida -= dt * (textos[i].grande ? 0.75 : 1.7); if (textos[i].vida <= 0) textos.splice(i, 1); }
+        textos.forEach((t) => {
+          const sub = (1 - t.vida) * 46;
+          const esc = t.grande ? 1 + 0.3 * Math.sin(Math.min(1, (1 - t.vida) * 4) * Math.PI) : 1;
+          g.globalAlpha = Math.min(1, t.vida * 2.2); g.fillStyle = t.cor;
+          g.font = '700 ' + Math.round((t.grande ? 30 : 22) * esc) + 'px ' + cor.fonteNome; g.textAlign = 'center';
+          g.shadowColor = '#000'; g.shadowBlur = 8;
+          g.fillText(t.txt, cx, yHit - 50 - sub - (t.grande ? 38 : 0));
+          g.shadowBlur = 0;
+        });
+        g.globalAlpha = 1;
+
+        // placar da sequência
+        if (combo >= 2) {
+          g.textAlign = 'left'; g.fillStyle = emChamas ? cor.acento : cor.texto;
+          g.font = '700 ' + Math.round(36 + 8 * pul) + 'px ' + cor.fonteNome; g.fillText(String(combo), 14, 46);
+          g.font = '600 11px ' + cor.fonteNome; g.fillStyle = cor.texto2; g.fillText('SEGUIDAS', 14, 62);
+          const mlt = multiplicador();
+          if (mlt > 1) { g.fillStyle = cor.ouro; g.font = '700 20px ' + cor.fonteNome; g.fillText('x' + mlt, 14, 86); }
+        }
+        if (emChamas) { g.textAlign = 'right'; g.fillStyle = cor.acento; g.font = '700 14px ' + cor.fonteNome; g.fillText('EM CHAMAS', W - 14, 26); }
+        g.restore();
       }
 
       // posição dentro do tempo atual quando o pulso vem da gravação (tempos de tamanho variável)
@@ -343,11 +484,12 @@
         if (tb < 0) { contagemEl.textContent = String(Math.min(contagem, Math.ceil(-tb))); contagemEl.classList.add('mostrar'); }
         else contagemEl.classList.remove('mostrar');
         // batidas perdidas
-        for (const b of batidas) if (!b.estado && (tb - b.tempo) * batida > TOL_BOM + 0.06) { b.estado = cfg.avaliarRitmo ? 'perdeu' : 'neutro'; }
+        for (const b of batidas) if (!b.estado && (tb - b.tempo) * batida > TOL_BOM + 0.06) { b.estado = cfg.avaliarRitmo ? 'perdeu' : 'neutro'; if (cfg.avaliarRitmo) errou(b); }
         // fecha blocos
         for (const bl of blocos) {
           if (!bl.estado && (tb - (bl.inicio + bl.dur)) * batida > 0.25) {
             bl.estado = bl.ok >= Math.max(2, 0.3 * bl.quadros) ? 'ok' : 'erro';
+            fechouBloco(bl);
           }
         }
         atualizarPainel(tb);
@@ -395,8 +537,9 @@
         const porSlot = Array.from({ length: 8 }, () => ({ total: 0, erros: 0 }));
         batidas.forEach((b) => { const i = b.slot !== undefined ? b.slot : Math.round((b.tempo % 4) * 2) % 8; porSlot[i].total++; if (b.estado !== 'perfeito' && b.estado !== 'bom') porSlot[i].erros++; });
         const mediaDesvio = desvios.length ? desvios.reduce((a, b) => a + b, 0) / desvios.length : 0;
+        window.Pista.ultimo = { maiorCombo, quando: Date.now() };
         resolver({
-          pct, estrelas, pctAcordes, pctRitmo, perf, bom, perdidas: nB - perf - bom, extras, nBatidas: nB,
+          maiorCombo, pct, estrelas, pctAcordes, pctRitmo, perf, bom, perdidas: nB - perf - bom, extras, nBatidas: nB,
           okBlocos: okB, nBlocos: blocos.length, errosPorAcorde, silencioso, mediaDesvio, porSlot,
           avaliouAcordes: !!(cfg.avaliarAcordes && blocos.length), avaliouRitmo: !!cfg.avaliarRitmo
         });

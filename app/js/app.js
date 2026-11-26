@@ -42,15 +42,18 @@
     const faltam = E.acordesFaltando(foco);
     const sabe = new Set(E.acordesAprendidos());
     const proxAcorde = faltam.length ? C.LICOES.find((l) => l.tipo === 'acorde' && l.acorde === faltam[0]) : null;
+    const ondaMini = el('canvas', { class: 'onda mini', hidden: true, 'aria-hidden': 'true' });
     c.append(el('section', { class: 'cartao-foco' },
+      el('div', { class: 'disco' + (foco.gravacao ? ' com-gravacao' : ''), 'aria-hidden': 'true' }, el('span', { class: 'disco-rotulo' }, foco.titulo.split(' ').map((p) => p[0]).join('').slice(0, 3))),
       el('div', { class: 'rotulo' }, 'Sua música'),
-      el('h2', null, foco.titulo), el('div', { class: 'musica-artista' }, foco.artista),
+      el('h2', null, foco.titulo), el('div', { class: 'musica-artista' }, foco.artista), ondaMini,
       el('div', { class: 'cm-acordes' }, ...foco.acordes.map((id) => el('span', { class: 'tag' + (sabe.has(id) ? ' sabe' : '') }, T.ACORDES[id].nome))),
       el('p', null, faltam.length ? 'Falta aprender: ' + faltam.map((id) => T.ACORDES[id].nome).join(', ') + '.' : 'Você já sabe todos os acordes. Comece no ritmo Fácil, uma batida por acorde.'),
       el('div', { class: 'linha-botoes' },
         proxAcorde ? el('button', { class: 'bt', onclick: () => L.rodarLicao(proxAcorde) }, 'Aprender o acorde ' + T.ACORDES[proxAcorde.acorde].nome) : el('button', { class: 'bt', onclick: () => L.abrirMusica(foco) }, icone('play'), ' Tocar a música'),
         proxAcorde ? el('button', { class: 'bt bt-secundario', onclick: () => L.abrirMusica(foco) }, 'Tocar mesmo assim') : null,
         el('button', { class: 'bt bt-secundario', onclick: () => irPara('musicas') }, 'Trocar de música'))));
+    if (foco.gravacao && L.Gravacoes) L.Gravacoes.obter(foco.id).then((b) => { if (b && ondaMini.isConnected) { ondaMini.hidden = false; L.desenharOnda(ondaMini, b, foco.gravacao, { barras: 90 }); } });
     const licAtual = C.LICOES.find((l) => !E.concluida(l.id) && E.licaoDesbloqueada(l.id));
     const unidadeAtual = licAtual ? licAtual.unidade : null;
     c.append(el('h3', null, 'Curso passo a passo'));
@@ -297,7 +300,11 @@
     ({ trilha: renderTrilha, musicas: renderMusicas, treino: renderTreino, perfil: renderPerfil })[aba]();
     window.scrollTo(0, rolagem);
   }
-  window.addEventListener('hashchange', () => { lerHash(); window.scrollTo(0, 0); atualizar(); });
+  window.addEventListener('hashchange', () => {
+    const trocar = () => { lerHash(); window.scrollTo(0, 0); atualizar(); };
+    if (document.startViewTransition && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) document.startViewTransition(trocar);
+    else trocar();
+  });
   E.aoMudar(() => { if (!window.UI.palco) renderTopo(); });
 
   function iniciar() {

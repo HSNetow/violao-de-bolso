@@ -167,3 +167,18 @@ O que mudou no Violão de Bolso:
 - **Modo "o app espera você"** para aprender o dedilhado sem pressa, nota por nota.
 - A escada completa: dedilhado → uma batida por acorde → para baixo em cada tempo → entra a batida
   para cima → o ritmo da música. Tudo tocado junto com a gravação original.
+
+## Quarta rodada: sensação de jogo (game feel)
+
+Princípios usados na pista nova, tirados de material sobre jogos de ritmo:
+
+- Toda ação recebe resposta imediata, visual e sonora (o clássico "Perfeito / Bom").
+- A estrada de notas existe para mostrar **quando** agir, não só para enfeitar.
+- Camadas de resposta (luz, partículas, vibração) funcionam juntas, sem exagero e sem repetir
+  o aviso de erro a toda hora.
+
+Fontes:
+- https://project-archives.etc.cmu.edu/2019/fall/jam-session/index.php/2019/12/06/music-and-sound-considerations-for-rhythm-games
+- https://project-archives.etc.cmu.edu/2019/fall/jam-session/index.php/2019/12/06/innovative-and-engaging-rhythm-games
+- https://eastondev.com/blog/en/posts/dev/20260521-game-feedback-feel/
+- https://gamedeveloper.com/design/6-mistakes-that-ll-drain-the-juice-out-of-your-game
