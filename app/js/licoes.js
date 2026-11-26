@@ -66,9 +66,20 @@
       el('div', { class: 'linha-botoes coluna' }, ...(o.botoes || []).map((b) => el('button', { class: 'bt' + (b.primario ? '' : ' bt-secundario'), onclick: b.acao }, b.texto)))
     );
     const ult = window.Pista && window.Pista.ultimo;
-    if (ult && Date.now() - ult.quando < 4000 && ult.maiorCombo >= 4) {
-      cont.querySelector('.resultado-topo').append(el('div', { class: 'selo-combo' }, el('b', null, String(ult.maiorCombo)), el('span', null, 'batidas seguidas, o seu recorde nesta rodada')));
+    if (ult && Date.now() - ult.quando < 4000) {
       window.Pista.ultimo = null;
+      if (ult.maiorCombo >= 4) cont.querySelector('.resultado-topo').append(el('div', { class: 'selo-combo' }, el('b', null, String(ult.maiorCombo)), el('span', null, 'batidas seguidas, o seu recorde nesta rodada')));
+      if (ult.trocasRuins && ult.trocasRuins.length) {
+        E.registrarTrocasRuins(ult.trocasRuins);
+        const { de, para } = ult.trocasRuins[0];
+        const capoTroca = WW.includes(de) && WW.includes(para) ? capoEfetivo(2) : 0;
+        cont.insertBefore(el('div', { class: 'resultado-troca' },
+          el('div', { class: 'rotulo' }, 'Onde você mais tropeçou'),
+          el('b', null, T.ACORDES[de].nome + ' → ' + T.ACORDES[para].nome),
+          el('span', null, C.dicaTroca(de, para)),
+          el('button', { class: 'bt bt-pequeno', onclick: () => { palco.limpar(); palco.tituloEl.textContent = 'Troca de 1 minuto'; licaoTroca(palco, { id: 'livre-resultado', a: de, b: para, capo: capoTroca, metas: [10, 20, 30] }); } }, 'Treinar essa troca por 1 minuto')),
+          cont.querySelector('.linha-botoes.coluna'));
+      }
     }
     palco.corpo.append(cont);
     if (o.estrelas > 0) M.somSucesso();
@@ -447,6 +458,7 @@
         // a 1ª detecção não é troca: conta trocas a partir do 1º acorde
         const trocas = Math.max(0, n - 1);
         const rec = E.registrarTroca(a, b, trocas);
+        E.aliviarTroca(a, b, trocas);
         const est = trocas >= metas[2] ? 3 : trocas >= metas[1] ? 2 : trocas >= metas[0] ? 1 : 0;
         const linhas = [['Trocas em 1 minuto', String(trocas)], ['Recorde anterior', String(rec.anterior)]];
         const dicas = est < 3 ? ['Faça o movimento devagar e certo antes de acelerar. Velocidade vem da repetição.', 'Procure dedos que não precisam sair do lugar entre os dois acordes.'] : [];
@@ -749,7 +761,7 @@
         prog.estrelas ? estrelas(prog.estrelas) : null),
       el('p', { class: 'ac-dica' }, m.nota),
       caixaFalta,
-      secaoGravacao(palco, m, pref),
+      caixaGravacaoNova(palco, m),
       el('div', { class: 'rotulo' }, 'Acordes' + (m.capo && capo ? ` · capotraste na casa ${m.capo}` : '')),
       chipsAcordes(ids, capo),
       el('div', { class: 'opcoes' }, ...opcoesBanda(), opcaoCapo(m.capo, () => paginaMusica(palco, m)), opcaoMetronomo()),
@@ -804,6 +816,120 @@
       ]
     });
     if (window.App) window.App.atualizar();
+  }
+
+  // ---------- Qualquer música com a gravação: análise automática no aparelho ----------
+  function mensagemAnalise(res) {
+    const partes = [];
+    if (res.capo > 0) partes.push('A gravação está ' + res.capo + (res.capo > 1 ? ' semitons' : ' semitom') + ' acima: use capotraste na casa ' + res.capo + '.');
+    if (res.confianca < 0.62) partes.push('A análise ficou incerta nesta gravação; se os acordes não baterem, use o ajuste fino ou outra versão do áudio.');
+    return partes.join(' ');
+  }
+  function caixaGravacaoNova(palco, m) {
+    const st = el('p', { class: 'nota' }, 'Escolha o arquivo de áudio desta música. O app escuta a gravação, descobre o tom e o instante de cada troca de acorde e monta as etapas para você tocar junto. O áudio fica só neste aparelho.');
+    const barra = el('div', { class: 'pista-progresso', hidden: true }, el('div'));
+    const arq = el('input', { type: 'file', accept: 'audio/*', id: 'nova-grav-' + m.id, hidden: true });
+    const bt = el('button', { class: 'bt', onclick: () => arq.click() }, 'Escolher o arquivo de áudio');
+    async function analisar(blob) {
+      bt.disabled = true; barra.hidden = false;
+      st.textContent = 'Ouvindo a gravação e marcando cada troca de acorde...';
+      try {
+        const res = await window.Analise.analisarBlob(blob, m, (p) => { barra.firstChild.style.width = (p * 100).toFixed(0) + '%'; });
+        if (res.acordes.length < 4) throw new Error('quase nenhum acorde da música foi reconhecido');
+        try { await Gravacoes.gravar(m.id, blob); } catch (e) { /* vale só para agora */ }
+        E.dados.analises[m.id] = res; E.salvar();
+        m.gravacao = res;
+        const msg = mensagemAnalise(res);
+        aviso('Gravação analisada: ' + (res.acordes.length - 1) + ' trocas de acorde encontradas. ' + msg, 'ok');
+        paginaMusica(palco, m);
+      } catch (e) {
+        st.textContent = 'Não consegui analisar esse arquivo (' + e.message + '). Tente outro formato, como MP3.';
+        bt.disabled = false; barra.hidden = true;
+      }
+    }
+    arq.addEventListener('change', () => { const fl = arq.files[0]; if (fl) analisar(fl); });
+    Gravacoes.obter(m.id).then((b) => { if (b && bt.isConnected) { st.textContent = 'Encontrei a gravação desta música neste aparelho. Toque para o app analisar.'; bt.textContent = 'Analisar a gravação'; bt.onclick = () => analisar(b); } });
+    return el('div', { class: 'gravacao' }, el('div', { class: 'rotulo' }, 'Tocar com a gravação original'), st, barra, bt, arq);
+  }
+
+  // ---------- Calibrar: o app aprende o som do seu violão ----------
+  function calibrarAcordes() {
+    const palco = abrirPalco('Calibrar meus acordes', { aoFechar: () => window.App && window.App.atualizar() });
+    const ap = E.acordesAprendidos();
+    const lista = ap.length >= 3 ? ap : BASICOS.slice(0, 7);
+    const feitos = Object.keys(E.dados.moldes || {});
+    palco.corpo.append(el('div', { class: 'preparo' },
+      el('p', { class: 'ac-dica' }, 'Cada violão, cada corda e cada microfone soam diferente. Toque cada acorde uma ou duas vezes e o app guarda o som real dele. Depois disso, a conferência dos acordes fica ajustada ao seu violão, no seu celular.'),
+      el('div', { class: 'cm-acordes' }, ...lista.map((id) => el('span', { class: 'tag' + (T.temMoldePessoal(id) ? ' sabe' : '') }, T.ACORDES[id].nome))),
+      el('p', { class: 'nota' }, 'Use o mesmo lugar e a mesma posição do celular de quando você treina. Leva uns 2 minutos.'),
+      el('button', { class: 'bt', onclick: () => comecar() }, icone('mic'), ' Começar'),
+      feitos.length ? el('button', { class: 'bt bt-secundario', onclick: () => { E.dados.moldes = {}; E.aplicarMoldes(); E.salvar(); aviso('Calibração apagada: o app voltou ao som padrão.'); palco.fechar(); } }, 'Apagar a calibração (' + feitos.length + ' acordes)') : null));
+    async function comecar() {
+      const ok = await ligarMic(palco, () => comecar());
+      if (!ok) return;
+      const res = [];
+      for (let i = 0; i < lista.length; i++) {
+        if (!window.UI.palco) return;
+        const r = await capturar(lista[i], i, lista.length);
+        if (r === 'sair') return;
+        if (r) res.push([lista[i], r]);
+      }
+      M.desligarMicrofone();
+      E.aplicarMoldes(); E.salvar();
+      telaResultado(palco, {
+        estrelas: res.length >= lista.length * 0.8 ? 3 : res.length ? 2 : 0,
+        titulo: res.length ? 'O app aprendeu ' + res.length + (res.length > 1 ? ' acordes' : ' acorde') : 'Nenhum acorde gravado',
+        linhas: res.map(([id, sim]) => [T.ACORDES[id].nome, 'parecido com o modelo: ' + Math.round(sim * 100) + '%']),
+        dicas: res.length ? ['A partir de agora as lições e músicas comparam o que você toca com o som real do seu violão.', 'Trocou de violão, de corda ou de celular? Calibre de novo.'] : [],
+        botoes: [{ texto: 'Concluir', primario: true, acao: () => palco.fechar() }]
+      });
+    }
+    function capturar(id, i, n) {
+      return new Promise((resolver) => {
+        const capo = WW.includes(id) ? capoEfetivo(2) : 0;
+        palco.corpo.innerHTML = '';
+        const status = el('div', { class: 'ac-status', 'aria-live': 'polite' }, 'Monte o acorde, toque todas as cordas e deixe soar');
+        const coleta = el('div', { class: 'nivel-tempo' }, el('div', { style: { width: '0%' } }));
+        palco.corpo.append(el('div', { class: 'licao-acorde' },
+          el('div', { class: 'rotulo' }, 'Acorde ' + (i + 1) + ' de ' + n),
+          el('div', { class: 'ac-cabeca' }, el('div', { class: 'ac-nome' }, T.ACORDES[id].nome), el('div', { class: 'ac-extenso' }, T.ACORDES[id].extenso)),
+          el('div', { class: 'ac-diagrama' }, diagrama(id, { largura: 170, capo })),
+          coleta, status,
+          el('button', { class: 'bt bt-secundario', onclick: () => fim(null) }, 'Pular este')));
+        const acc = new Float64Array(12);
+        let nq = 0, ultimoAtaque = -9, feito = false, robo = null;
+        if (M.simulado) { const tocar = () => { M.roboBatida(id, capo, M.agora() + 0.33, 'baixo', 0.8); robo = setTimeout(tocar, 2200); }; robo = setTimeout(tocar, 500); }
+        const onAtaque = (ev) => { ultimoAtaque = ev.t; };
+        const onQuadro = (r) => {
+          if (feito || !r.temSinal || r.silenciado) return;
+          const desde = r.t - ultimoAtaque;
+          if (desde < 0.25 || desde > 1.9) return;
+          for (let k = 0; k < 12; k++) acc[k] += r.chroma[k];
+          nq++;
+          coleta.firstChild.style.width = Math.min(100, nq / 14 * 100).toFixed(0) + '%';
+          if (nq < 14) return;
+          const media = T.normalizar(acc);
+          const sim = T.cosseno(media, T.moldeDeAcorde(id, capo, true));
+          if (sim < 0.6) {
+            status.textContent = 'Isso não soou como ' + T.ACORDES[id].nome + '. Confira o diagrama e toque de novo.';
+            status.className = 'ac-status'; acc.fill(0); nq = 0; coleta.firstChild.style.width = '0%';
+            return;
+          }
+          E.dados.moldes[id] = { c: Array.from(media).map((v) => Math.round(v * 10000) / 10000), capo };
+          status.textContent = 'Gravado!'; status.className = 'ac-status ok';
+          fim(sim);
+        };
+        M.ouvQuadro.add(onQuadro); M.ouvAtaque.add(onAtaque);
+        const sair = () => { feito = true; clearTimeout(robo); M.ouvQuadro.delete(onQuadro); M.ouvAtaque.delete(onAtaque); resolver('sair'); };
+        palco.aoFechar(sair);
+        function fim(v) {
+          if (feito) return; feito = true;
+          clearTimeout(robo); M.pararRobo(); M.ouvQuadro.delete(onQuadro); M.ouvAtaque.delete(onAtaque);
+          const k = palco._limpezas.indexOf(sair); if (k >= 0) palco._limpezas.splice(k, 1);
+          setTimeout(() => resolver(v), v ? 700 : 50);
+        }
+      });
+    }
   }
 
   // ---------- Tocar com a gravação original ----------
@@ -1029,6 +1155,12 @@
     const g = m.gravacao, fmt = window.UI.formatarTempo;
     const pref = Object.assign({ velGrav: 1, ajuste: 0 }, E.dados.config['musica-' + m.id] || {});
     const guardar = () => { E.dados.config['musica-' + m.id] = pref; E.salvar(); };
+    const opcaoPref = (chave, rotulo) => {
+      const id = 'pref-' + chave + '-' + m.id;
+      const chk = el('input', { type: 'checkbox', id, checked: !!pref[chave] });
+      chk.addEventListener('change', () => { pref[chave] = chk.checked; guardar(); });
+      return el('label', { class: 'opcao', for: id }, chk, el('span', null, rotulo));
+    };
     const partes = (E.dados.musicas[m.id] || {}).partes || {};
     const faltando = E.acordesFaltando(m);
     const status = el('p', { class: 'nota' }, 'Procurando a gravação neste aparelho...');
@@ -1083,8 +1215,10 @@
       el('div', { class: 'config' },
         el('div', { class: 'campo' }, el('label', { for: vel.id }, 'Velocidade da gravação'), vel),
         el('div', { class: 'campo' }, el('label', { for: aj.id }, 'Os acordes na tela chegam'), el('div', { class: 'linha-range' }, aj, ajTxt)),
-        el('div', { class: 'opcoes' }, opcaoConfig('fone', 'Estou de fone de ouvido')),
-        btArq, arq)));
+        el('div', { class: 'opcoes' }, opcaoConfig('fone', 'Estou de fone de ouvido'), opcaoPref('esperar', 'Esperar por mim: a música pausa até o acorde certo soar'), opcaoPref('loop', 'Repetir o trecho sem parar')),
+        g.auto ? el('p', { class: 'nota' }, 'Análise automática' + (g.capo ? ' · capotraste na casa ' + g.capo : '') + ' · confiança ' + Math.round(g.confianca * 100) + '%') : null,
+        btArq, arq,
+        g.auto ? el('button', { class: 'bt bt-secundario bt-pequeno', onclick: () => { delete E.dados.analises[m.id]; delete m.gravacao; E.salvar(); paginaMusica(palco, m); } }, 'Refazer a análise') : null)));
   }
 
   async function tocarEtapa(palco, m, blob, et, trecho, pref) {
@@ -1124,6 +1258,7 @@
     const fone = !!E.dados.config.fone;
     const r = await window.Pista.rodarPista(palco, {
       blocos, total: fim - ini, padrao: et.padrao, bpm: 60 * taxa, capo: g.capo || 0,
+      esperar: !!pref.esperar, pausar: () => audio.pause(), retomar: () => { audio.play().catch(() => {}); },
       batidas, fantasmas, grade: dentro.map((tp) => ({ t: tp.t - ini, n: tp.n })), zoom: 1.7,
       avaliarAcordes: true, avaliarRitmo: fone, metronomo: false, semGrade: true, relogio,
       marcas: trecho ? [] : g.marcas.map((mk) => ({ nome: mk.nome, inicio: mk.ini })),
@@ -1150,6 +1285,13 @@
     const botoes = [];
     if (r.estrelas > 0 && iEt + 1 < ETAPAS.length) botoes.push({ texto: 'Próxima etapa: ' + ETAPAS[iEt + 1].nome, primario: true, acao: () => tocarEtapa(palco, m, blob, ETAPAS[iEt + 1], trecho, pref) });
     botoes.push({ texto: 'Repetir', primario: !botoes.length, acao: () => tocarEtapa(palco, m, blob, et, trecho, pref) }, { texto: 'Voltar para a música', acao: () => paginaMusica(palco, m) });
+    let timerLoop = null;
+    if (pref.loop && trecho) {
+      dicas.unshift('Repetindo o trecho em 4 segundos. Toque em qualquer botão para parar.');
+      timerLoop = setTimeout(() => { if (window.UI.palco === palco) tocarEtapa(palco, m, blob, et, trecho, pref); }, 4000);
+      palco.aoFechar(() => clearTimeout(timerLoop));
+      botoes.forEach((b) => { const a = b.acao; b.acao = () => { clearTimeout(timerLoop); a(); }; });
+    }
     telaResultado(palco, {
       estrelas: r.estrelas, ganho, linhas, dicas,
       titulo: !trecho && r.estrelas > 0 && iEt === ETAPAS.length - 1 ? 'Você tocou ' + m.titulo + ' inteira, no ritmo da música!' : null,
@@ -1475,5 +1617,6 @@
   function afinadorLivre() { const p = abrirPalco('Afinador'); licaoAfinar(p, null); }
   function calibrarLivre() { const p = abrirPalco('Sincronizar'); licaoCalibrar(p, null); }
 
-  window.Licoes = { Gravacoes, desenharOnda, confete, treinoDoDia, ritmoLivre, rodarLicao, abrirMusica, nivelamento, detectorLivre, metronomoLivre, trocaLivre, afinadorLivre, calibrarLivre, BASICOS, WW };
+  C.MUSICAS.forEach((m) => { if (!m.gravacao && E.dados.analises && E.dados.analises[m.id]) m.gravacao = E.dados.analises[m.id]; });
+  window.Licoes = { calibrarAcordes, Gravacoes, desenharOnda, confete, treinoDoDia, ritmoLivre, rodarLicao, abrirMusica, nivelamento, detectorLivre, metronomoLivre, trocaLivre, afinadorLivre, calibrarLivre, BASICOS, WW };
 })();

@@ -127,9 +127,24 @@
   }
 
   const cacheMoldes = new Map();
-  function moldeDeAcorde(id, capo) {
-    const chave = id + '@' + (capo || 0);
-    if (!cacheMoldes.has(chave)) cacheMoldes.set(chave, moldeDeNotas(notasDoAcorde(ACORDES[id], capo)));
+  // moldes gravados do violão do próprio aluno: {id: {c: [12 números], capo}}
+  let pessoais = {};
+  function definirMoldesPessoais(obj) { pessoais = obj || {}; cacheMoldes.clear(); }
+  function temMoldePessoal(id) { return !!(pessoais[id] && pessoais[id].c && pessoais[id].c.length === 12); }
+  function moldeDeAcorde(id, capo, soSintetico) {
+    const usaPessoal = !soSintetico && temMoldePessoal(id);
+    const chave = id + '@' + (capo || 0) + (usaPessoal ? 'p' : '');
+    if (!cacheMoldes.has(chave)) {
+      let m = moldeDeNotas(notasDoAcorde(ACORDES[id], capo));
+      if (usaPessoal) {
+        const p = pessoais[id], d = (((capo || 0) - (p.capo || 0)) % 12 + 12) % 12, rot = new Float64Array(12);
+        for (let i = 0; i < 12; i++) rot[(i + d) % 12] = p.c[i];
+        const mix = new Float64Array(12);
+        for (let i = 0; i < 12; i++) mix[i] = 0.35 * m[i] + 0.65 * rot[i];
+        m = normalizar(mix);
+      }
+      cacheMoldes.set(chave, m);
+    }
     return cacheMoldes.get(chave);
   }
 
@@ -178,7 +193,7 @@
 
   const Teoria = {
     NOMES_NOTAS, NOMES_SOLFEJO, CORDAS_SOLTAS, NOMES_CORDAS, ACORDES, FMIN, FMAX, AMP_HARM,
-    freqDeMidi, midiDeFreq, nomeDeMidi, notasDoAcorde, moldeDeNotas, moldeDeAcorde,
+    freqDeMidi, midiDeFreq, nomeDeMidi, notasDoAcorde, moldeDeNotas, moldeDeAcorde, definirMoldesPessoais, temMoldePessoal,
     obterMoldesGenericos, normalizar, cosseno, respostaMic
   };
   raiz.Teoria = Teoria;

@@ -54,6 +54,11 @@
         proxAcorde ? el('button', { class: 'bt bt-secundario', onclick: () => L.abrirMusica(foco) }, 'Tocar mesmo assim') : null,
         el('button', { class: 'bt bt-secundario', onclick: () => irPara('musicas') }, 'Trocar de música'))));
     if (foco.gravacao && L.Gravacoes) L.Gravacoes.obter(foco.id).then((b) => { if (b && ondaMini.isConnected) { ondaMini.hidden = false; L.desenharOnda(ondaMini, b, foco.gravacao, { barras: 90 }); } });
+    if (!Object.keys(E.dados.moldes || {}).length && E.acordesAprendidos().length >= 2) {
+      c.append(el('div', { class: 'faixa' },
+        el('div', null, el('b', null, 'Ensine o app a ouvir o seu violão'), el('span', null, 'Toque cada acorde uma vez e a conferência fica ajustada ao seu violão e ao seu celular. 2 minutos.')),
+        el('div', { class: 'linha-botoes' }, el('button', { class: 'bt bt-pequeno', onclick: () => L.calibrarAcordes() }, 'Calibrar agora'))));
+    }
     const licAtual = C.LICOES.find((l) => !E.concluida(l.id) && E.licaoDesbloqueada(l.id));
     const unidadeAtual = licAtual ? licAtual.unidade : null;
     c.append(el('h3', null, 'Curso passo a passo'));
@@ -146,6 +151,7 @@
     const itens = [
       { ic: 'fogo', nome: 'Treino do dia', desc: 'Troca + ritmo, no seu nível', f: L.treinoDoDia },
       { ic: 'setas', nome: 'Treino de ritmo', desc: 'Escolha ritmo, velocidade e acorde', f: L.ritmoLivre },
+      { ic: 'mic', nome: 'Calibrar meus acordes', desc: 'O app aprende o som do seu violão', f: L.calibrarAcordes },
       { ic: 'afinar', nome: 'Afinador', desc: 'Afine as 6 cordas', f: L.afinadorLivre },
       { ic: 'acorde', nome: 'Detector de acordes', desc: 'Veja o que o app está ouvindo', f: L.detectorLivre },
       { ic: 'troca', nome: 'Troca de 1 minuto', desc: 'Escolha dois acordes e treine', f: L.trocaLivre },

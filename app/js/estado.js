@@ -19,6 +19,9 @@
     conquistas: {},      // id -> data
     config: { latencia: null, volumeClique: 0.5, sensibilidade: 1, temCapo: true, demo: false, bandaSint: false, fone: false },
     foco: null,
+    moldes: {},        // id -> {c, capo}: som real de cada acorde no violão do aluno
+    analises: {},      // id da música -> linha do tempo medida na gravação
+    trocasRuins: {},   // "Am-C" -> peso das falhas nessa troca dentro das músicas
     ritmo: { degrau: 0, bpm: 50 },
     treinoDia: { data: '', feitos: [false, false, false], bonus: false },
     boasVindas: false,
@@ -39,6 +42,7 @@
       }
     } catch (e) { /* sem armazenamento: segue em memória */ }
   }
+  function aplicarMoldes() { if (window.Teoria && window.Teoria.definirMoldesPessoais) window.Teoria.definirMoldesPessoais(dados.moldes || {}); }
   function salvar() {
     try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) { /* ignora */ }
     ouvintes.forEach((f) => f());
@@ -229,10 +233,22 @@
   }
   function parFraco() {
     const ap = new Set(acordesAprendidos());
-    const cands = C.PARES_TREINO.filter(([a, b]) => ap.has(a) && ap.has(b));
+    const ruins = dados.trocasRuins || {};
+    const vistos = new Set();
+    const cands = C.PARES_TREINO.concat(Object.keys(ruins).map((k) => k.split('-')))
+      .filter(([a, b]) => ap.has(a) && ap.has(b) && a !== b)
+      .filter(([a, b]) => { const k = [a, b].sort().join('-'); if (vistos.has(k)) return false; vistos.add(k); return true; });
     const lista = cands.length ? cands : [['Em', 'Am']];
-    return lista.slice().sort((p, q) => recordeTroca(p[0], p[1]) - recordeTroca(q[0], q[1]))[0];
+    const peso = (p) => (ruins[[p[0], p[1]].sort().join('-')] || 0);
+    return lista.slice().sort((p, q) => (peso(q) - peso(p)) || (recordeTroca(p[0], p[1]) - recordeTroca(q[0], q[1])))[0];
   }
+  function registrarTrocasRuins(lista) {
+    const r = dados.trocasRuins || (dados.trocasRuins = {});
+    Object.keys(r).forEach((k) => { r[k] *= 0.9; if (r[k] < 0.2) delete r[k]; }); // falhas antigas pesam menos
+    (lista || []).forEach(({ de, para, n }) => { const k = [de, para].sort().join('-'); r[k] = (r[k] || 0) + n; });
+    salvar();
+  }
+  function aliviarTroca(a, b, trocas) { const r = dados.trocasRuins || {}; const k = [a, b].sort().join('-'); if (r[k] && trocas >= 15) { r[k] *= 0.5; salvar(); } }
 
   // ---------- Conquistas ----------
   function dar(id, novas) { if (!dados.conquistas[id]) { dados.conquistas[id] = hoje(); novas.push(id); ganharXP(15); } }
@@ -274,18 +290,20 @@
     if (!lido || lido.versao !== 1 || typeof lido.licoes !== 'object') throw new Error('Arquivo de progresso inválido.');
     dados = Object.assign(padrao(), lido);
     dados.config = Object.assign(padrao().config, lido.config || {});
+    aplicarMoldes();
     salvar();
   }
   function zerar() { const cfg = dados.config; dados = padrao(); dados.config = cfg; salvar(); }
 
   carregar();
+  aplicarMoldes();
 
   window.Estado = {
     get dados() { return dados; },
     salvar, hoje, sequencia, nivelAtual, ganharXP, somarTempo, tempoHoje,
     licao, concluida, registrarLicao, registrarMusica, registrarTroca, recordeTroca,
     acordesFaltando, licaoDesbloqueada, unidadeConcluida, musicaDesbloqueada, pularAte, acordesAprendidos,
-    ritmoAtual, avancarRitmo, treinoDia, marcarTreino, parFraco,
+    ritmoAtual, avancarRitmo, treinoDia, marcarTreino, parFraco, registrarTrocasRuins, aliviarTroca, aplicarMoldes,
     verificarConquistas, exportar, importar, zerar,
     aoMudar(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
   };

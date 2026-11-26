@@ -209,6 +209,7 @@
       const particulas = [], textos = [];
       let combo = 0, maiorCombo = 0, kickCordas = 0, nivelMic = 0, pulsoLinha = 0, tremor = 0, ultimoMs = performance.now(), tempoAnim = 0;
       const geo = { cx: 0, yHit: 0, wHit: 0 };
+      let esperando = null; // bloco pelo qual a música está esperando (modo espera)
       const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const vibrar = (p) => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { /* sem vibração */ } };
       function hexA(h, a) {
@@ -459,6 +460,13 @@
           const mlt = multiplicador();
           if (mlt > 1) { g.fillStyle = cor.ouro; g.font = '700 20px ' + cor.fonteNome; g.fillText('x' + mlt, 14, 86); }
         }
+        if (esperando) {
+          const pz = 0.65 + 0.35 * Math.sin(tempoAnim * 5);
+          g.fillStyle = hexA(cor.fundo, 0.7); g.fillRect(0, yHit - 150, W, 92);
+          g.textAlign = 'center'; g.fillStyle = hexA(cor.acento, pz);
+          g.font = '700 34px ' + cor.fonteNome; g.fillText('Toque ' + T.ACORDES[esperando.id].nome, cx, yHit - 104);
+          g.font = '600 13px ' + cor.fonteNome; g.fillStyle = cor.texto2; g.fillText('a música espera você', cx, yHit - 80);
+        }
         if (emChamas) { g.textAlign = 'right'; g.fillStyle = cor.acento; g.font = '700 14px ' + cor.fonteNome; g.fillText('EM CHAMAS', W - 14, 26); }
         g.restore();
       }
@@ -481,6 +489,15 @@
         const saida = M.ctx.outputLatency || 0;
         const tb = cfg.relogio ? cfg.relogio() : (M.agora() - saida - t0) / batida;
         // contagem regressiva
+        // modo espera: a gravação pausa até o acorde certo soar
+        if (cfg.esperar && blocos.length && tb >= 0) {
+          if (esperando) {
+            if (esperando.ok >= 2) { explodir(geo.cx, geo.yHit, cor.ok, 30, 5); flutuar(T.ACORDES[esperando.id].nome + ' ✓', cor.ok); esperando = null; if (cfg.retomar) cfg.retomar(); }
+          } else {
+            const bl = blocoEm(tb);
+            if (bl && !bl.estado && bl.ok < 2 && (tb - bl.inicio) * batida > Math.min(0.8, bl.dur * batida * 0.6)) { esperando = bl; if (cfg.pausar) cfg.pausar(); }
+          }
+        }
         if (tb < 0) { contagemEl.textContent = String(Math.min(contagem, Math.ceil(-tb))); contagemEl.classList.add('mostrar'); }
         else contagemEl.classList.remove('mostrar');
         // batidas perdidas
@@ -488,7 +505,7 @@
         // fecha blocos
         for (const bl of blocos) {
           if (!bl.estado && (tb - (bl.inicio + bl.dur)) * batida > 0.25) {
-            bl.estado = bl.ok >= Math.max(2, 0.3 * bl.quadros) ? 'ok' : 'erro';
+            bl.estado = bl.ok >= (cfg.esperar ? 2 : Math.max(2, 0.3 * bl.quadros)) ? 'ok' : 'erro';
             fechouBloco(bl);
           }
         }
@@ -537,7 +554,13 @@
         const porSlot = Array.from({ length: 8 }, () => ({ total: 0, erros: 0 }));
         batidas.forEach((b) => { const i = b.slot !== undefined ? b.slot : Math.round((b.tempo % 4) * 2) % 8; porSlot[i].total++; if (b.estado !== 'perfeito' && b.estado !== 'bom') porSlot[i].erros++; });
         const mediaDesvio = desvios.length ? desvios.reduce((a, b) => a + b, 0) / desvios.length : 0;
-        window.Pista.ultimo = { maiorCombo, quando: Date.now() };
+        const contRuins = {};
+        for (let i = 1; i < blocos.length; i++) {
+          const a = blocos[i - 1], b = blocos[i];
+          if (b.estado === 'erro' && a.id !== b.id) { const k = a.id + '>' + b.id; contRuins[k] = (contRuins[k] || 0) + 1; }
+        }
+        const trocasRuins = Object.entries(contRuins).map(([k, n]) => { const [de, para] = k.split('>'); return { de, para, n }; }).sort((x, y) => y.n - x.n);
+        window.Pista.ultimo = { maiorCombo, trocasRuins, capo, quando: Date.now() };
         resolver({
           maiorCombo, pct, estrelas, pctAcordes, pctRitmo, perf, bom, perdidas: nB - perf - bom, extras, nBatidas: nB,
           okBlocos: okB, nBlocos: blocos.length, errosPorAcorde, silencioso, mediaDesvio, porSlot,

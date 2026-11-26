@@ -1,11 +1,11 @@
 // Guarda os arquivos do app para abrir mesmo sem internet.
 // Estratégia: tenta a rede primeiro (pega sempre a versão nova) e usa o cache se falhar.
-const CACHE = 'violao-de-bolso-v10';
+const CACHE = 'violao-de-bolso-v11';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest', 'icone.svg',
   'icone-192.png', 'icone-512.png', 'icone-mascara-512.png', 'icone-apple-180.png',
   'js/teoria.js', 'js/dsp.js', 'js/conteudo.js', 'js/estado.js', 'js/ui.js',
-  'js/audio.js', 'js/pista.js', 'js/licoes.js', 'js/app.js'
+  'js/audio.js', 'js/pista.js', 'js/analise.js', 'js/licoes.js', 'js/app.js'
 ];
 
 self.addEventListener('install', (e) => {

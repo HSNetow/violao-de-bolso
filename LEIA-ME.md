@@ -89,6 +89,13 @@ Para refazer os ícones depois de mudar o `app/icone.svg`, ajuste e rode
   escolha o arquivo na página da música (no celular). O app toca a gravação e mostra cada acorde no instante real
   da troca. O áudio fica só no aparelho e nunca vai para o GitHub. Hoje disponível para Hurt; para medir outra
   música: `node ferramentas/analisar-gravacao.js <arquivo> <acordes>`. Use fone de ouvido.
+- **Qualquer música com a gravação:** na página da música, escolha o arquivo de áudio. O app analisa a gravação no
+  próprio aparelho (afinação, tom e instante de cada troca de acorde), avisa se precisa de capotraste e monta a escada
+  de etapas. Testado contra a linha do tempo de Hurt revisada à mão: 92% de concordância.
+- **Esperar por mim:** a gravação pausa até o acorde certo soar. **Repetir o trecho:** o trecho volta sozinho.
+- **Calibrar meus acordes:** o app grava o som real de cada acorde no seu violão e passa a comparar com ele.
+- **O app aprende com os seus erros:** a troca que mais falha nas músicas aparece no resultado, com botão para
+  treinar 1 minuto, e passa a ser escolhida no Treino do dia.
 - **Treino do dia:** 3 exercícios curtos e adaptativos. A troca de 1 minuto no seu par mais lento, a
   "escada do ritmo" (↓↓↓↓ → ↓↑↓↑ → ↓ ↓↑ ↓ ↓↑ → ↓ ↓↑ ↑↓↑, de 50 bpm para cima, subindo 5 bpm a cada
   85% de acerto) e a troca dentro do ritmo.

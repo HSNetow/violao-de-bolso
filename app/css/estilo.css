@@ -598,3 +598,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .palco, .palco-corpo > *, .conteudo > *, .cartao-foco, .disco, .etapa.atual, .resultado-topo h2, .pista-depois.iminente { animation: none !important; }
 }
+
+.resultado-troca { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--raio); border: 1px solid color-mix(in srgb, var(--erro) 45%, var(--linha)); background: color-mix(in srgb, var(--erro) 7%, var(--superficie)); }
+.resultado-troca b { font-family: var(--fonte-acorde); font-size: 1.5rem; line-height: 1.1; }
+.resultado-troca span { color: var(--texto-2); font-size: 0.88rem; }
+.resultado-troca .bt { align-self: flex-start; }
+.gravacao .pista-progresso { height: 8px; }

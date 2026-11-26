@@ -42,6 +42,24 @@ function janelaEm(sinal, tSeg) {
 }
 
 const analisador = new DSP.AnalisadorEspectral(N, SR);
+
+// PESSOAL=1: simula a calibração, gravando o molde de cada acorde a partir de outro violão sintetizado
+if (process.env.PESSOAL) {
+  const moldes = {};
+  for (const [nomeConj, ids] of Object.entries({ b: ['Em', 'Am', 'E', 'A', 'D', 'G', 'C', 'Fmaj7', 'Am7', 'Bm7', 'Dsus2', 'D69'], w: ['Em7', 'Gww', 'Dsus4', 'A7sus4', 'Cadd9'] })) {
+    const capo = nomeConj === 'w' ? 2 : 0;
+    for (const id of ids) {
+      const al = rng(99991 + id.length * 7 + id.charCodeAt(0));
+      const notas = T.ACORDES[id].casas.map((c, st) => (c >= 0 ? T.CORDAS_SOLTAS[st] + c + capo : null));
+      const sinal = simularMic(DSP.sintetizarBatida(notas, SR, { duracao: 1.6, desafinar: 8, aleatorio: al, ganhoCordas: [0.7, 0.8, 0.9, 1, 0.9, 0.75] }), al, -48);
+      const acc = new Float64Array(12);
+      for (const t of [0.5, 0.7, 0.9, 1.1]) { const r = analisador.analisar(janelaEm(sinal, t)); for (let k = 0; k < 12; k++) acc[k] += r.chroma[k]; }
+      moldes[id] = { c: Array.from(T.normalizar(acc)), capo };
+    }
+  }
+  T.definirMoldesPessoais(moldes);
+  console.log('(com moldes pessoais gravados de outro violão)');
+}
 let falhas = 0;
 function check(cond, msg) { if (!cond) { falhas++; console.log('  FALHOU: ' + msg); } }
 
