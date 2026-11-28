@@ -129,7 +129,26 @@
   const cacheMoldes = new Map();
   // moldes gravados do violão do próprio aluno: {id: {c: [12 números], capo}}
   let pessoais = {};
-  function definirMoldesPessoais(obj) { pessoais = obj || {}; cacheMoldes.clear(); }
+  const FAMILIA_WW = ['Em7', 'Gww', 'Dsus4', 'A7sus4', 'Cadd9'];
+  // familia: acordes que podem ser confundidos entre si numa mesma lição
+  function familiaDe(id) { return FAMILIA_WW.includes(id) ? FAMILIA_WW : Object.keys(ACORDES).filter((k) => !FAMILIA_WW.includes(k)); }
+  // o som gravado c (12 números) é mesmo do acorde id? Retorna {ok, sim, melhor}
+  function conferirSom(c, id, capo) {
+    const sims = familiaDe(id).map((o) => [o, cosseno(c, moldeDeNotas(notasDoAcorde(ACORDES[o], capo)))]).sort((a, b) => b[1] - a[1]);
+    const sim = (sims.find((x) => x[0] === id) || [id, 0])[1];
+    return { ok: sim >= 0.75 && sims[0][1] - sim < 0.02, sim, melhor: sims[0][0] };
+  }
+  // guarda os moldes válidos e devolve a lista dos descartados
+  function definirMoldesPessoais(obj) {
+    pessoais = {};
+    const descartados = [];
+    Object.entries(obj || {}).forEach(([id, p]) => {
+      if (!ACORDES[id] || !p || !p.c || p.c.length !== 12) { descartados.push(id); return; }
+      if (conferirSom(p.c, id, p.capo || 0).ok) pessoais[id] = p; else descartados.push(id);
+    });
+    cacheMoldes.clear();
+    return descartados;
+  }
   function temMoldePessoal(id) { return !!(pessoais[id] && pessoais[id].c && pessoais[id].c.length === 12); }
   function moldeDeAcorde(id, capo, soSintetico) {
     const usaPessoal = !soSintetico && temMoldePessoal(id);
@@ -193,7 +212,7 @@
 
   const Teoria = {
     NOMES_NOTAS, NOMES_SOLFEJO, CORDAS_SOLTAS, NOMES_CORDAS, ACORDES, FMIN, FMAX, AMP_HARM,
-    freqDeMidi, midiDeFreq, nomeDeMidi, notasDoAcorde, moldeDeNotas, moldeDeAcorde, definirMoldesPessoais, temMoldePessoal,
+    freqDeMidi, midiDeFreq, nomeDeMidi, notasDoAcorde, moldeDeNotas, moldeDeAcorde, definirMoldesPessoais, temMoldePessoal, conferirSom,
     obterMoldesGenericos, normalizar, cosseno, respostaMic
   };
   raiz.Teoria = Teoria;

@@ -890,28 +890,35 @@
         palco.corpo.innerHTML = '';
         const status = el('div', { class: 'ac-status', 'aria-live': 'polite' }, 'Monte o acorde, toque todas as cordas e deixe soar');
         const coleta = el('div', { class: 'nivel-tempo' }, el('div', { style: { width: '0%' } }));
+        const ouvindo = el('div', { class: 'det-alt' }, 'Esperando você tocar...');
+        const fam = T.ACORDES[id] && WW.includes(id) ? WW : BASICOS;
+        const inicioTela = M.agora();
         palco.corpo.append(el('div', { class: 'licao-acorde' },
           el('div', { class: 'rotulo' }, 'Acorde ' + (i + 1) + ' de ' + n),
           el('div', { class: 'ac-cabeca' }, el('div', { class: 'ac-nome' }, T.ACORDES[id].nome), el('div', { class: 'ac-extenso' }, T.ACORDES[id].extenso)),
           el('div', { class: 'ac-diagrama' }, diagrama(id, { largura: 170, capo })),
-          coleta, status,
+          coleta, ouvindo, status,
           el('button', { class: 'bt bt-secundario', onclick: () => fim(null) }, 'Pular este')));
         const acc = new Float64Array(12);
         let nq = 0, ultimoAtaque = -9, feito = false, robo = null;
         if (M.simulado) { const tocar = () => { M.roboBatida(id, capo, M.agora() + 0.33, 'baixo', 0.8); robo = setTimeout(tocar, 2200); }; robo = setTimeout(tocar, 500); }
-        const onAtaque = (ev) => { ultimoAtaque = ev.t; };
+        // só vale batida nova, com a tela deste acorde já aberta; cada batida recomeça a coleta
+        const onAtaque = (ev) => { if (ev.t < inicioTela + 0.4) return; ultimoAtaque = ev.t; acc.fill(0); nq = 0; coleta.firstChild.style.width = '0%'; };
         const onQuadro = (r) => {
           if (feito || !r.temSinal || r.silenciado) return;
           const desde = r.t - ultimoAtaque;
           if (desde < 0.25 || desde > 1.9) return;
+          const agoraOuve = fam.map((o) => [o, T.cosseno(r.chroma, T.moldeDeAcorde(o, capo, true))]).sort((a, b) => b[1] - a[1])[0][0];
+          ouvindo.textContent = 'Ouvindo: ' + T.ACORDES[agoraOuve].nome;
+          ouvindo.className = 'det-alt' + (agoraOuve === id ? ' ok' : '');
           for (let k = 0; k < 12; k++) acc[k] += r.chroma[k];
           nq++;
           coleta.firstChild.style.width = Math.min(100, nq / 14 * 100).toFixed(0) + '%';
           if (nq < 14) return;
           const media = T.normalizar(acc);
-          const sim = T.cosseno(media, T.moldeDeAcorde(id, capo, true));
-          if (sim < 0.6) {
-            status.textContent = 'Isso não soou como ' + T.ACORDES[id].nome + '. Confira o diagrama e toque de novo.';
+          const conf = T.conferirSom(media, id, capo), sim = conf.sim;
+          if (!conf.ok) {
+            status.textContent = (conf.melhor !== id ? 'Isso soou como ' + T.ACORDES[conf.melhor].nome + ', não ' : 'Não ficou claro o ') + T.ACORDES[id].nome + '. Confira o diagrama, toque todas as cordas indicadas e deixe soar.';
             status.className = 'ac-status'; acc.fill(0); nq = 0; coleta.firstChild.style.width = '0%';
             return;
           }

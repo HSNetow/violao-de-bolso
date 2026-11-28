@@ -11,7 +11,7 @@
     { id: 'perfil', nome: 'Perfil', ic: 'perfil' }
   ];
   const ICONE_TIPO = { info: 'info', afinar: 'afinar', calibrar: 'relogio', ritmo: 'setas', acorde: 'acorde', troca: 'troca', progressao: 'bandeira' };
-  const VERSAO = '2026.11.28';
+  const VERSAO = '2026.11.28b';
   let aba = 'trilha';
   const main = () => document.getElementById('conteudo');
 
@@ -331,6 +331,8 @@
     const querDemo = new URLSearchParams(location.search).get('demo') === '1';
     if (E.dados.config.demo !== querDemo) { E.dados.config.demo = querDemo; E.salvar(); }
     atualizar();
+    const fora = E.moldesDescartados;
+    if (fora.length) aviso('A calibração de ' + fora.map((id) => T.ACORDES[id] ? T.ACORDES[id].nome : id).join(', ') + ' estava errada e foi apagada. Calibre de novo em Treino.', 'erro');
     if (!E.dados.boasVindas) boasVindas();
     if ('serviceWorker' in navigator && window.isSecureContext) {
       // procura versão nova sempre que o app abre ou volta para a tela; quando chega, recarrega uma vez

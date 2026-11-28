@@ -42,7 +42,12 @@
       }
     } catch (e) { /* sem armazenamento: segue em memória */ }
   }
-  function aplicarMoldes() { if (window.Teoria && window.Teoria.definirMoldesPessoais) window.Teoria.definirMoldesPessoais(dados.moldes || {}); }
+  let moldesDescartados = [];
+  function aplicarMoldes() {
+    if (!window.Teoria || !window.Teoria.definirMoldesPessoais) return;
+    const fora = window.Teoria.definirMoldesPessoais(dados.moldes || {});
+    if (fora.length) { fora.forEach((id) => { delete dados.moldes[id]; }); moldesDescartados = moldesDescartados.concat(fora); try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) { /* ok */ } }
+  }
   function salvar() {
     try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) { /* ignora */ }
     ouvintes.forEach((f) => f());
@@ -303,6 +308,7 @@
     salvar, hoje, sequencia, nivelAtual, ganharXP, somarTempo, tempoHoje,
     licao, concluida, registrarLicao, registrarMusica, registrarTroca, recordeTroca,
     acordesFaltando, licaoDesbloqueada, unidadeConcluida, musicaDesbloqueada, pularAte, acordesAprendidos,
+    get moldesDescartados() { const l = moldesDescartados; moldesDescartados = []; return l; },
     ritmoAtual, avancarRitmo, treinoDia, marcarTreino, parFraco, registrarTrocasRuins, aliviarTroca, aplicarMoldes,
     verificarConquistas, exportar, importar, zerar,
     aoMudar(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
