@@ -11,6 +11,7 @@
     { id: 'perfil', nome: 'Perfil', ic: 'perfil' }
   ];
   const ICONE_TIPO = { info: 'info', afinar: 'afinar', calibrar: 'relogio', ritmo: 'setas', acorde: 'acorde', troca: 'troca', progressao: 'bandeira' };
+  const VERSAO = '2026.11.28';
   let aba = 'trilha';
   const main = () => document.getElementById('conteudo');
 
@@ -235,6 +236,17 @@
     const celular = el('div', { class: 'config', hidden: true });
     c.append(celular);
     preencherCelular(celular);
+    c.append(el('div', { class: 'versao' },
+      el('span', null, 'Versão ' + VERSAO),
+      el('button', { class: 'bt bt-secundario bt-pequeno', onclick: forcarAtualizacao }, 'Atualizar o app')));
+  }
+  async function forcarAtualizacao() {
+    aviso('Buscando a versão mais nova...');
+    try {
+      if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); }
+      if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
+    } catch (e) { /* segue para recarregar */ }
+    location.replace(location.pathname + '?atualizado=' + Date.now() + location.hash);
   }
   function numero(v, rotulo) { return el('div', { class: 'numero' }, el('b', null, String(v)), el('span', null, rotulo)); }
   function campo(id, rotulo, controle, ajuda) {
@@ -320,7 +332,15 @@
     if (E.dados.config.demo !== querDemo) { E.dados.config.demo = querDemo; E.salvar(); }
     atualizar();
     if (!E.dados.boasVindas) boasVindas();
-    if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      // procura versão nova sempre que o app abre ou volta para a tela; quando chega, recarrega uma vez
+      let recarregou = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (recarregou) return; recarregou = true; location.reload(); });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+    }
   }
 
   window.App = { atualizar, irPara };

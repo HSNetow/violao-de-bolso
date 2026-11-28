@@ -1,6 +1,6 @@
 // Guarda os arquivos do app para abrir mesmo sem internet.
 // Estratégia: tenta a rede primeiro (pega sempre a versão nova) e usa o cache se falhar.
-const CACHE = 'violao-de-bolso-v11';
+const CACHE = 'violao-de-bolso-v12';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest', 'icone.svg',
   'icone-192.png', 'icone-512.png', 'icone-mascara-512.png', 'icone-apple-180.png',
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/api/')) return;
   const guardar = url.origin === self.location.origin || url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com');
   e.respondWith(
-    fetch(req)
+    fetch(req, url.origin === self.location.origin ? { cache: 'no-cache' } : undefined)
       .then((resp) => {
         if (guardar && resp.ok) { const copia = resp.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); }
         return resp;
