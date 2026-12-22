@@ -53,6 +53,18 @@ apresentar. A apresentação é gravada para você se ouvir.
 
 As melodias escritas no app são de domínio público. O app não tem letras.
 
+### Treino da batida
+
+Fica na tela **Aulas**, logo abaixo da próxima aula, e pode ser feito desde o primeiro dia: os quatro primeiros dos
+sete passos são com as cordas abafadas, sem acorde. Poucos minutos por dia bastam.
+
+1. **Olhe a mão.** Ela desce e sobe sem parar, com o "1 e 2 e 3 e 4 e" acendendo embaixo.
+2. **No seu tempo.** O ritmo vem em pedaços (↓ ↓↑, depois ↑↓↑) e o app espera cada batida. Ele mede a sua velocidade.
+3. **Com o tique.** Começa nessa velocidade. Três voltas boas aceleram; duas ruins freiam.
+4. **Só o que falhou.** O app diz qual batida faltou ("a subida depois do 3") e, se ela faltar quatro vezes seguidas,
+   separa aquele pedaço.
+5. **Com acorde.** Primeiro Em parado, depois Em e G, e por fim os quatro acordes de Wonderwall a 87 por minuto.
+
 ## As suas músicas
 
 Em **Músicas** estão Hurt, Knockin' on Heaven's Door, A Horse With No Name, Wonderwall, Tempo Perdido,
@@ -76,7 +88,8 @@ depois na velocidade normal.
 ## Como o app escuta
 
 1. **Tira o próprio som.** Um filtro adaptativo aprende como o alto-falante chega ao microfone e subtrai a música
-   do app. O mesmo cálculo mede o atraso do aparelho, então não há tela de sincronização.
+   do app. O que escapa do filtro é tratado como ruído, faixa por faixa, para a banda não passar por aluno.
+   O mesmo cálculo mede o atraso do aparelho, então não há tela de sincronização.
 2. **Nota.** Duas testemunhas: a altura do som (YIN) e o que nasceu no espectro depois da palhetada, para funcionar
    com outras cordas ainda soando.
 3. **Acorde.** Um classificador treinado com 2.451 acordes gravados por 6 violonistas.
@@ -89,6 +102,8 @@ Tudo roda no aparelho. Nenhum áudio é enviado.
 
 ```bash
 node testes/teste-escuta.js    # notas e acordes em volume de celular, com e sem música no alto-falante
+node testes/teste-eco.js       # aluno mudo com a banda tocando: nada pode contar como dele
+node testes/teste-batida.js    # as decisões do treino da batida: acelerar, frear, separar o pedaço
 node testes/teste-musicas.js   # melodias, acordes e aulas coerentes entre si
 node testes/teste-analise.js   # análise de gravação contra a linha do tempo de Hurt revisada à mão
 ```
@@ -105,6 +120,7 @@ app/js/escuta.js                julga notas e acordes
 app/js/captura.js, som.js       microfone, violão gravado, banda
 app/js/musicas.js, aulas.js     melodias e o caminho das 16 aulas
 app/js/aula.js                  o motor de cada passo da aula
+app/js/batida.js                a mão animada e o treino da batida
 app/js/minhas.js, analise.js    músicas do usuário e análise da gravação
 app/js/braco.js, pauta.js, figuras.js   desenhos
 app/js/app.js, ui.js, estado.js telas e progresso

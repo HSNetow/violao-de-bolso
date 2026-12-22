@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   const { el, icone, estrelas, aviso } = window.UI;
-  const E = window.Estado, A = window.Aulas, M = window.Musicas, T = window.Teoria, L = window.Aula, S = window.Som, W = window.Minhas;
-  const VERSAO = '2026.12.22';
+  const E = window.Estado, A = window.Aulas, M = window.Musicas, T = window.Teoria, L = window.Aula, S = window.Som, W = window.Minhas, B = window.Batida;
+  const VERSAO = '2026.12.22b';
   const main = document.getElementById('conteudo'), abas = document.getElementById('abas');
   let aba = 'aulas', sub = null;
   const nomeAc = (id) => T.ACORDES[id].nome;
@@ -32,6 +32,7 @@
         p ? el('button', { class: 'destaque', onclick: () => L.fazerAula(p.id) }, el('span', { class: 'olho' }, and ? 'Continuar' : feitas ? 'Próxima aula' : 'Sua primeira aula'), el('b', null, p.titulo), el('span', null, p.resumo),
           and ? el('span', { class: 'trilho' }, el('i', { style: { width: 100 * and / p.passos.length + '%' } })) : null, el('span', { class: 'play' }, icone('play')))
           : el('div', { class: 'destaque fim' }, el('b', null, 'Você terminou o caminho'), el('span', null, 'Agora é com as suas músicas, na aba Músicas.')),
+        treinoMao(),
         ...A.FASES.map((f) => el('section', { class: 'fase' }, el('h2', null, f.nome), el('p', { class: 'guia' }, f.texto), el('ol', { class: 'lista' }, A.AULAS.filter((a) => a.fase === f.id).map((a) => { const e = E.aula(a.id), n = A.AULAS.indexOf(a) + 1; return linhaAula(n, a, e, a === p); }))))];
     },
     musicas() {
@@ -51,6 +52,16 @@
         ajustes()];
     }
   };
+  // a mão direita tem treino próprio, aberto desde o primeiro dia
+  function treinoMao() {
+    const i = B.atual(), n = B.NIVEIS[i], m = B.melhor(n);
+    return el('section', { class: 'treino-mao' }, el('button', { class: 'item', onclick: () => B.treinar() }, el('span', { class: 'it-ic' }, icone('play')), el('span', { class: 'it-t' }, el('b', null, 'Treino da batida'), el('small', null, `Passo ${i + 1} de ${B.NIVEIS.length}: ${n.titulo}` + (m ? ` · ${m} de ${n.alvo}` : '')), B.setas(n.ritmo))),
+      el('button', { class: 'item', onclick: () => ir('aulas', passosMao) }, el('span', { class: 'it-t' }, 'Ver todos os passos'), icone('seta')));
+  }
+  function passosMao() {
+    return [voltar('Aulas'), el('div', { class: 'cab' }, el('h1', null, 'A mão direita'), el('p', { class: 'guia' }, 'Poucos minutos por dia. Os quatro primeiros passos são com as cordas abafadas: não precisa saber nenhum acorde.')),
+      el('ol', { class: 'lista' }, B.NIVEIS.map((n, i) => { const m = B.melhor(n), ok = B.feito(n); return el('li', null, el('button', { class: 'item' + (i === B.atual() ? ' atual' : ''), onclick: () => B.treinar(i) }, el('span', { class: 'it-num' + (ok ? ' ok' : '') }, ok ? icone('check') : i + 1), el('span', { class: 'it-t' }, el('b', null, n.titulo), el('small', null, n.resumo + (m && !ok ? ` · ${m} de ${n.alvo}` : '')), B.setas(n.ritmo)), icone('seta'))); }))];
+  }
   function linhaAula(n, a, e, atual) { return el('li', null, el('button', { class: 'item' + (atual ? ' atual' : ''), onclick: () => L.fazerAula(a.id) }, el('span', { class: 'it-num' + (e.feita ? ' ok' : '') }, e.feita ? icone('check') : n), el('span', { class: 'it-t' }, el('b', null, a.titulo), el('small', null, a.resumo)), e.feita ? estrelas(e.estrelas) : icone('seta'))); }
   const voltar = (t) => el('button', { class: 'voltar', onclick: () => ir(aba) }, icone('seta'), t);
 

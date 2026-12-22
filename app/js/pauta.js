@@ -20,6 +20,9 @@
       this.ppb = p.tipo === 'melodia' ? (min <= 0.25 ? 100 : min <= 0.5 ? 74 : 62) : (min <= 0.5 ? 66 : 52);
       if (p.pulso === 3) this.ppb = p.tipo === 'melodia' && min < 1 ? 80 : 46;
       if (p.ppb) this.ppb = p.ppb;
+      // a mão só aparece quando há batida em todo tempo (com uma por compasso ela atrapalharia)
+      const bs = p.tipo === 'acordes' && p.pulso !== 3 ? p.batidas || [] : [], vaos = bs.slice(1).map((b, i) => b.t - bs[i].t).sort((x, y) => x - y);
+      this.mao = vaos.length > 2 && vaos[vaos.length >> 1] <= 1.2; this.temE = this.mao && !p.livre && bs.some((b) => b.dir === 'cima');
       this.medir();
     }
     brilhar(x, y, cor) { if (window.UI.calmo()) return; this.brilhos.push({ x, y, cor, k: 0 }); if (this.brilhos.length > 12) this.brilhos.shift(); }
@@ -64,7 +67,7 @@
         });
         const passo = p.pulso === 3 ? 1 : 1;
         g.textBaseline = 'alphabetic';
-        for (let t = 0; !p.livre && t < p.total - 0.01; t += passo) { const x = X(t); if (x < -10 || x > W + 10) continue; const n = (((t - an) % p.comp) + p.comp) % p.comp; g.font = fonte(15, 600); g.textAlign = 'center'; g.fillStyle = n < 0.01 ? c.texto : a(c['texto-2'], 0.75); g.fillText(String(Math.round(n) + 1), x, H - 10); }
+        for (let t = 0; !p.livre && t < p.total - 0.01; t += passo) { const x = X(t); if (x < -10 || x > W + 10) continue; const n = (((t - an) % p.comp) + p.comp) % p.comp; g.font = fonte(15, 600); g.textAlign = 'center'; g.fillStyle = n < 0.01 ? c.texto : a(c['texto-2'], 0.75); g.fillText(String(Math.round(n) + 1), x, H - 10); if (this.temE) { g.font = fonte(14, 600); g.fillStyle = a(c.acento, 0.8); g.fillText('e', x + this.ppb / 2, H - 10); } }
         (p.batidas || []).forEach((b, i) => {
           const x = X(b.t); if (x < -20 || x > W + 20) return; const cima = b.dir === 'cima', at = i === o.atual;
           if (b.vazia) { g.strokeStyle = a(c['texto-2'], 0.35); g.setLineDash([3, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(x, yB - 13); g.lineTo(x, yB + 13); g.stroke(); g.setLineDash([]); return; }
@@ -72,6 +75,10 @@
           g.strokeStyle = cr; g.lineWidth = cima ? 4 : 5; g.lineCap = 'round'; g.lineJoin = 'round'; if (at) { g.shadowColor = cr; g.shadowBlur = 16; }
           g.beginPath(); g.moveTo(x, yB - h * q); g.lineTo(x, yB + h * q); g.moveTo(x - 10, yB + (h - 11) * q); g.lineTo(x, yB + h * q); g.lineTo(x + 10, yB + (h - 11) * q); g.stroke(); g.shadowBlur = 0;
         });
+        if (this.mao) { // a palheta desce e sobe com a mão, sem parar
+          const f = Pauta.fase(p.batidas, pos), y = yB + Math.sin(f.fase * 2 * Math.PI) * 30, x = xT + (f.toca ? 0 : 9);
+          g.globalAlpha = f.toca ? 1 : 0.5; g.fillStyle = c.acento; g.strokeStyle = c.fundo; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 13, y); g.quadraticCurveTo(x - 2, y - 13, x + 13, y - 10); g.quadraticCurveTo(x + 19, y, x + 13, y + 10); g.quadraticCurveTo(x - 2, y + 13, x - 13, y); g.closePath(); g.fill(); g.stroke(); g.globalAlpha = 1;
+        }
       }
       // onde tocar
       g.strokeStyle = a(c.acento, 0.85); g.lineWidth = 2.5; g.beginPath(); g.moveTo(xT, 8); g.lineTo(xT, H - (p.tipo === 'melodia' ? 8 : 28)); g.stroke();
@@ -79,5 +86,14 @@
     }
     fechar() { if (this.ro) this.ro.disconnect(); }
   }
+  /* Onde está a mão: 0 = descendo pelas cordas, 0,5 = subindo. Entre duas batidas para baixo ela sobe
+   * sem tocar. Serve a qualquer ritmo, até com a gravação original, em que os tempos não são iguais. */
+  Pauta.fase = (bs, pos) => {
+    if (!bs || bs.length < 2) return { fase: 0, toca: false };
+    const f0 = (b) => (b.dir === 'cima' ? 0.5 : 0), passo = (x, y) => { const d = (f0(y) - f0(x) + 1) % 1; return d || 1; };
+    let i = 0; while (i < bs.length - 2 && bs[i + 1].t <= pos) i++;
+    const x = bs[i], y = bs[i + 1], d = passo(x, y), fase = f0(x) + d * (pos - x.t) / Math.max(1e-6, y.t - x.t), k = Math.round(fase * 2) / 2;
+    const perto = Math.abs(k - f0(x)) < 0.1 ? x : Math.abs(k - f0(x) - d) < 0.1 ? y : null; return { fase, toca: !!perto && !perto.vazia };
+  };
   window.Pauta = Pauta;
 })();

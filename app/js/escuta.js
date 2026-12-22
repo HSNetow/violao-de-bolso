@@ -60,9 +60,19 @@
     const n = b - a + 1; return Math.exp(lg / n) / (s / n);
   }
 
+  // O cancelador nunca tira a música toda. O que escapa dele é tratado como ruído, por faixa
+  // de frequência; sem isto, o app ouvia a própria banda e dava o acorde como certo.
+  const FAIXAS = [0, 160, 260, 400, 600, 900, 1300, 1900, 2800, 4200, 1e9];
+  const FOLGA_ECO = 3;         // margem sobre o que se mede que escapa
+  const ESCAPA_INI = 0.05, ESCAPA_SOBE = 1.0005;
+
   class Extrator {
     constructor(sr) {
       this.sr = sr;
+      this.anelE = new Float32Array(N_LONGO * 2); this.bufE = new Float32Array(N_LONGO); this.ecoAte = -N_LONGO;
+      this.escapa = new Float64Array(FAIXAS.length - 1).fill(ESCAPA_INI);
+      const faixas = (n) => Uint8Array.from({ length: n / 2 + 1 }, (_, k) => { let b = 0; while (k * sr / n >= FAIXAS[b + 1]) b++; return b; });
+      this.fxC = faixas(N_CURTO); this.fxL = faixas(N_LONGO);
       this.anel = new Float32Array(N_LONGO * 2);
       this.escrito = 0;        // amostras (já reduzidas) recebidas
       this.desdeHop = 0;
@@ -84,20 +94,22 @@
       this.d = new Float32Array(tauMax + 2);
     }
 
-    // recebe amostras já reduzidas; devolve a lista de quadros prontos
-    alimentar(bloco) {
+    // recebe amostras já reduzidas; devolve a lista de quadros prontos.
+    // eco: a música do app como o cancelador a estimou, amostra a amostra (ou null)
+    alimentar(bloco, eco) {
       const prontos = [];
       for (let i = 0; i < bloco.length; i++) {
-        this.anel[this.escrito % this.anel.length] = bloco[i];
-        this.escrito++;
+        const p = this.escrito % this.anel.length;
+        this.anel[p] = bloco[i]; this.anelE[p] = eco ? eco[i] : 0;
+        this.escrito++; if (eco) this.ecoAte = this.escrito;
         if (++this.desdeHop >= HOP) { this.desdeHop = 0; prontos.push(this.quadro()); }
       }
       return prontos;
     }
 
-    ultimas(n, destino) {
-      const L = this.anel.length; let p = ((this.escrito - n) % L + L) % L;
-      for (let i = 0; i < n; i++) { destino[i] = this.escrito - n + i >= 0 ? this.anel[p] : 0; if (++p === L) p = 0; }
+    ultimas(n, destino, anel) {
+      const A = anel || this.anel, L = A.length; let p = ((this.escrito - n) % L + L) % L;
+      for (let i = 0; i < n; i++) { destino[i] = this.escrito - n + i >= 0 ? A[p] : 0; if (++p === L) p = 0; }
       return destino;
     }
 
@@ -109,11 +121,25 @@
       let e = 0; for (let i = 0; i < N_CURTO; i++) e += b[i] * b[i];
       q.rms = Math.sqrt(e / N_CURTO);
 
+      // --- a música do app dentro desta janela, como o cancelador a estimou ---
+      const comEco = this.escrito - this.ecoAte < N_LONGO; let ec = null, eEco = 0;
+      if (comEco) {
+        const y = this.ultimas(N_CURTO, this.bufE, this.anelE);
+        for (let i = 0; i < N_CURTO; i++) y[i] *= this.janC[i];
+        const r = this.fftC(y.subarray(0, N_CURTO)); ec = this.ec || (this.ec = new Float32Array(N_CURTO / 2 + 1));
+        for (let k = this.k0; k <= this.k1; k++) { ec[k] = FOLGA_ECO * this.escapa[this.fxC[k]] * (r.re[k] * r.re[k] + r.im[k] * r.im[k]); eEco += ec[k]; }
+        eEco *= 2 / (0.375 * N_CURTO * N_CURTO); // energia média do que escapa, só na faixa em que o app escuta (o tique, de 7 kHz, fica de fora)
+      }
+
       // --- ataque: fluxo espectral relativo ao volume recente ---
       for (let i = 0; i < N_CURTO; i++) b[i] *= this.janC[i];
       const s = this.fftC(b), at = this.specs[this.si], a2 = this.specs[(this.si + 2) % 4];
       let mx = 0;
-      for (let k = this.k0; k <= this.k1; k++) { const m = Math.hypot(s.re[k], s.im[k]); at[k - this.k0] = m; if (m > mx) mx = m; }
+      for (let k = this.k0; k <= this.k1; k++) {
+        let m = Math.hypot(s.re[k], s.im[k]);
+        if (ec) m = Math.sqrt(Math.max(m * m * 0.0025, m * m - ec[k]));
+        at[k - this.k0] = m; if (m > mx) mx = m;
+      }
       this.ref = Math.max(mx, this.ref * 0.997, 1e-6);
       const g = 60 / this.ref;
       let fl = 0;
@@ -140,7 +166,8 @@
       if (q.rms < this.piso) this.piso += (q.rms - this.piso) * 0.4;
       else if (this.chiado && q.conf < 0.45) this.piso += (Math.min(q.rms, this.piso * 4) - this.piso) * 0.02;
       this.piso = Math.max(this.piso, 1e-6);
-      q.somDb = 20 * Math.log10((q.rms + 1e-9) / (this.piso + 1e-9));
+      const fundo = Math.sqrt(this.piso * this.piso + eEco);
+      q.somDb = 20 * Math.log10((q.rms + 1e-9) / (fundo + 1e-9));
       q.temSom = q.somDb > 7;
       if (!q.temSom) { if (q.ataque) { q.ataque = null; this.ultAtaque = -9; } if (q.firme) { q.firme = null; this.ultFirme = -9; } } // tremor do silêncio não é toque
 
@@ -150,8 +177,21 @@
       for (let i = 0; i < N_LONGO; i++) L[i] *= this.janL[i];
       const sl = this.fftL(L);
       for (let k = 0; k < N_LONGO / 2; k++) this.magL[k] = Math.hypot(sl.re[k], sl.im[k]);
+      if (comEco) this.descontar();
       this.quadros++;
       return q;
+    }
+
+    // Quanto escapa em cada faixa: a menor razão recente entre o que sobrou e a música estimada.
+    // Quando o violão soa a razão sobe; por isso o número desce rápido e só sobe bem devagar.
+    descontar() {
+      const y = this.ultimas(N_LONGO, this.bufE, this.anelE), nb = this.escapa.length, mag = this.magL;
+      const E = this.eFx || (this.eFx = new Float64Array(nb)), Y = this.yFx || (this.yFx = new Float64Array(nb)), pot = this.potE || (this.potE = new Float32Array(N_LONGO / 2));
+      for (let i = 0; i < N_LONGO; i++) y[i] *= this.janL[i];
+      const r = this.fftL(y); E.fill(0); Y.fill(0);
+      for (let k = 1; k < N_LONGO / 2; k++) { const b = this.fxL[k]; pot[k] = r.re[k] * r.re[k] + r.im[k] * r.im[k]; Y[b] += pot[k]; E[b] += mag[k] * mag[k]; }
+      for (let b = 0; b < nb; b++) if (Y[b] > 1e-7) { const z = E[b] / Y[b], l = this.escapa[b]; this.escapa[b] = z < l ? l + (z - l) * 0.3 : Math.min(z, 1, l * ESCAPA_SOBE); }
+      for (let k = 1; k < N_LONGO / 2; k++) { const e = mag[k] * mag[k]; mag[k] = Math.sqrt(Math.max(e * 0.0025, e - FOLGA_ECO * this.escapa[this.fxL[k]] * pot[k])); }
     }
 
     yin() {
@@ -348,12 +388,12 @@
         this.n = 0;
         let e = 0; for (let k = 0; k < HOP; k++) e += Math.abs(this.br[k]);
         this.mudo = e / HOP > 1e-5 ? 0 : this.mudo + 1;
-        let x = this.bm;
+        let x = this.bm, eco = null;
         if (this.usarCancelador && this.mudo < 14) { // tocando agora (ou ainda há eco no ar)
           if (!this.can) this.can = new (raiz.Cancelador || require('./cancelador.js'))(HOP, 14);
-          x = this.can.processar(this.bm, this.br);
+          x = this.can.processar(this.bm, this.br); eco = this.can.eco;
         }
-        for (const q of this.ext.alimentar(x)) { q.t += this.t0; if (q.ataque) q.ataque.t += this.t0; if (q.firme) q.firme.t += this.t0; q.comMusica = this.mudo < 14; q.ecoDb = this.can ? this.can.ganhoDb : 0; saida.push(q); }
+        for (const q of this.ext.alimentar(x, eco)) { q.t += this.t0; if (q.ataque) q.ataque.t += this.t0; if (q.firme) q.firme.t += this.t0; q.comMusica = this.mudo < 14; q.ecoDb = this.can ? this.can.ganhoDb : 0; saida.push(q); }
       }
       return saida;
     }

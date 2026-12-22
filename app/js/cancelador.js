@@ -30,7 +30,8 @@
       this.M = M; this.P = P; this.N = 2 * M; this.F = M + 1;
       this.fft = fftDe(this.N);
       const z = () => Array.from({ length: P }, () => new Float64Array(M + 1));
-      this.Xr = z(); this.Xi = z(); this.Hr = z(); this.Hi = z(); this.C = z(); this.C.forEach((v) => v.fill(1));
+      this.Xr = z(); this.Xi = z(); this.Hr = z(); this.Hi = z(); this.C = z();
+      this.nIni = 0; this.iMic = 0; this.iRef = 0;
       this.x0 = new Float64Array(M); this.Pss = new Float64Array(M + 1).fill(1e-6);
       this.re = new Float64Array(this.N); this.im = new Float64Array(this.N);
       this.Er = new Float64Array(M + 1); this.Ei = new Float64Array(M + 1);
@@ -50,9 +51,24 @@
     }
     get ganhoDb() { return 10 * Math.log10(this.eMic / this.eSaida); }
 
+    // Quanto do alto-falante chega ao microfone, medido nos primeiros blocos com música.
+    // É a confiança inicial do filtro: com um valor fixo grande demais ele errava feio no
+    // começo e levava uns 20 s para tirar a música; assim tira ~18 dB em 4 s.
+    medirVolume(mic, ref) {
+      const M = this.M; let a = 0, b = 0;
+      for (let i = 0; i < M; i++) { a += mic[i] * mic[i]; b += ref[i] * ref[i]; }
+      if (b / M < 1e-7) return;
+      this.iMic += a; this.iRef += b;
+      if (++this.nIni < 6) return;
+      const v = Math.min(1, Math.max(1e-4, this.iMic / this.iRef));
+      for (let p = 0; p < this.P; p++) { this.C[p].fill(v); this.Hr[p].fill(0); this.Hi[p].fill(0); }
+    }
+
     // mic e ref: blocos de M amostras. Devolve o microfone sem a música.
+    // this.eco fica com a música como o filtro a estimou no microfone.
     processar(mic, ref) {
       const { M, P, N, F, re, im } = this;
+      if (this.nIni < 6) this.medirVolume(mic, ref);
       // espectro da referência
       for (let i = 0; i < M; i++) { re[i] = this.x0[i]; re[M + i] = ref[i]; this.x0[i] = ref[i]; }
       im.fill(0); this.fft(re, im, false);
@@ -67,9 +83,9 @@
       }
       for (let f = 1; f < M; f++) { re[N - f] = re[f]; im[N - f] = -im[f]; }
       this.fft(re, im, true);
-      const out = new Float32Array(M);
+      const out = new Float32Array(M), eco = this.eco = new Float32Array(M);
       let eM = 0, eS = 0;
-      for (let i = 0; i < M; i++) { out[i] = mic[i] - re[M + i]; eM += mic[i] * mic[i]; eS += out[i] * out[i]; }
+      for (let i = 0; i < M; i++) { eco[i] = re[M + i]; out[i] = mic[i] - eco[i]; eM += mic[i] * mic[i]; eS += out[i] * out[i]; }
       this.eMic = 0.97 * this.eMic + 0.03 * (eM + 1e-12); this.eSaida = 0.97 * this.eSaida + 0.03 * (eS + 1e-12);
       // erro no domínio da frequência
       for (let i = 0; i < M; i++) { re[i] = 0; re[M + i] = out[i]; }

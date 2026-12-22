@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const CHAVE = 'violao-v2';
-  const base = () => ({ v: 2, aulas: {}, dias: [], minutos: {}, afinadoEm: 0, trocas: {}, analises: {}, apresentacoes: {}, inicio: null, config: { volume: 0.9 }, boasVindas: false });
+  const base = () => ({ v: 2, aulas: {}, dias: [], minutos: {}, afinadoEm: 0, trocas: {}, analises: {}, apresentacoes: {}, batida: {}, inicio: null, config: { volume: 0.9 }, boasVindas: false });
   let d = base();
   try {
     const t = localStorage.getItem(CHAVE);

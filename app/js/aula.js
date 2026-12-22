@@ -233,7 +233,7 @@
   async function rampa(s, seq, m, c) {
     const alvo = m.bpm * (c.vel || 1); let v = c.inicio || 0.65, tent = 0, ultimo = null;
     for (let volta = 0; volta < 7; volta++) {
-      s.cena({ titulo: v < 0.99 ? 'Com a banda, devagar' : 'No tempo da música', texto: `${m.titulo} · ${Math.round(v * 100)}% da velocidade`, pauta: true, braco: true });
+      const vm = v * (c.vel || 1); s.cena({ titulo: v < 0.99 ? 'Com a banda, devagar' : vm < 0.97 ? 'Com a banda' : 'No tempo da música', texto: `${m.titulo} · ${Math.round(vm * 100)}% da velocidade`, pauta: true, braco: true });
       if (c.modo === 'acordes') { s.prox = el('b'); s.sub.append(' · depois: ', s.prox); }
       s.pauta.definir(Object.assign({ tipo: c.modo }, seq)); s.pauta.desenhar(-3, {});
       const r = await comBanda(s, seq, { bpm: alvo * v, modo: c.modo, ritmo: c.ritmo, guia: c.modo === 'melodia' && v < 0.8 ? 0.25 : 0, outros: c.outros, maisDevagar: v > 0.5 });
@@ -307,29 +307,6 @@
     s.dizer(b < a - 0.15 ? 'Olha a diferença' : 'Troca treinada', b < a - 0.15 ? `Você começou em ${f(a)} segundos por troca e terminou em ${f(b)}.` : `Média de ${f(b)} segundos por troca. Ela cai sozinha com os dias.`); await s.escolher([{ texto: 'Continuar', forte: true, v: 1 }], 5);
   }
 
-  // só a mão direita, com as cordas abafadas
-  async function passoRitmo(s, p) {
-    const comp = 4, seq = { comp, total: comp * 4, anacruse: 0, acordes: [], pulso: 1 }; seq.batidas = batidasDe(seq, p.ritmo); const r0 = A.RITMOS[p.ritmo];
-    s.cena({ titulo: 'Escute a batida', texto: r0.nome, pauta: true, meio: el('p', { class: 'au-lembre' }, 'Deite a mão esquerda sobre as cordas, sem apertar. O som sai seco, sem nota.') }); s.pauta.definir(Object.assign({ tipo: 'acordes' }, seq, { total: comp * 2 }));
-    const at = S.tocar({ bpm: p.bpm, comp, total: comp * 2, acordes: [], batidas: seq.batidas.filter((b) => !b.vazia && b.t < comp * 2), tique: true, contagem: false }); let sair; s.botoes([{ texto: 'Já ouvi, minha vez', icone: 'seta', forte: true, acao: () => sair() }]);
-    await s.seguir(new Promise((ok) => { sair = ok; s.quadro(() => { const pos = at.pos(); s.pauta.desenhar(pos, { atual: seq.batidas.filter((b) => !b.vazia).findIndex((b) => Math.abs(b.t - pos) < 0.12) }); if (pos > comp * 2 + 0.2) ok(); }); })); at.parar();
-    let bpm = p.bpm;
-    for (let k = 0; k < 4; k++) {
-      s.cena({ titulo: 'Agora você', texto: `${r0.nome} · ${Math.round(bpm)} batidas por minuto`, pauta: true, meio: el('p', { class: 'au-lembre' }, 'Cordas abafadas. A mão nunca para de balançar.') }); s.braco = { acorde() {}, proximo() {}, vibrar() {}, nota() {} }; s.pauta.definir(Object.assign({ tipo: 'acordes' }, seq));
-      const semAc = Object.assign({}, seq, { acordes: [] }); const r = await soRitmo(s, semAc, bpm); if (!r) { const e = await s.escolher([{ texto: 'Pular', v: 1 }, { texto: 'Recomeçar', forte: true, v: 0 }]); if (e) return; k--; continue; }
-      const ok = r.pct >= 0.7; const adi = r.media < -0.045 ? 'Você está chegando um pouco antes. Respire com o tique.' : r.media > 0.045 ? 'Você está chegando um pouco depois. Deixe a mão cair junto com o tique.' : '';
-      s.cena({ titulo: ok ? 'No tempo!' : 'Mais uma', texto: adi || (ok ? '' : 'Vou diminuir um pouco. Conte em voz alta: 1 e 2 e 3 e 4 e.'), meio: placar({ pct: r.pct, certas: r.certas, total: r.total, confia: true }, 'batidas no tempo') });
-      const e = await s.escolher(ok ? [{ texto: 'Repetir', icone: 'repetir', v: 'rep' }, { texto: 'Continuar', forte: true, v: 'ir' }] : [{ texto: 'Seguir assim mesmo', v: 'ir' }, { texto: 'De novo', icone: 'repetir', forte: true, v: 'rep' }], 5); if (e === 'ir') return; if (!ok) bpm = Math.max(42, bpm - 6);
-    }
-  }
-  async function soRitmo(s, seq, bpm) {
-    const bat = seq.batidas.filter((b) => !b.vazia); bat.forEach((b) => { b.est = null; }); const at = S.tocar({ bpm, comp: seq.comp, total: seq.total, acordes: [], tique: true }); const lat = S.latencia(); let parou = false; const difs = [];
-    const cont = el('div', { class: 'au-cont' }); s.pauta.el.parentNode.append(cont); s.botoes([{ texto: 'Parar', icone: 'parar', acao: () => { parou = true; } }]);
-    s.ouvir((q) => { const pos = (q.t - lat - at.t0) / at.bt; if (q.ataque) { const pa = (q.ataque.t - lat - at.t0) / at.bt; let m = null, d = 0.19 / at.bt; bat.forEach((b) => { if (!b.est && Math.abs(b.t - pa) < d) { d = Math.abs(b.t - pa); m = b; } }); if (m) { m.est = 'certa'; difs.push((pa - m.t) * at.bt); s.pauta.brilhar(s.pauta.xT(), s.pauta.H * 0.46, s.pauta.c.ok); } } bat.forEach((b) => { if (!b.est && pos > b.t + 0.32 / at.bt) b.est = 'perdida'; }); });
-    await s.seguir(new Promise((ok) => { const t = s.quadro(() => { const pos = at.pos(); cont.textContent = pos < 0 && pos > -at.cont ? String(Math.floor(at.cont + pos) % seq.comp + 1) : ''; s.pauta.desenhar(pos, { atual: bat.findIndex((b) => Math.abs(b.t - pos) < 0.12) }); if (pos > seq.total + 0.4 || parou) { t(); ok(); } }); }));
-    at.parar(); cont.remove(); s.limpar(); if (parou) return null; const c = bat.filter((b) => b.est === 'certa').length; difs.sort((a, b) => a - b); return { pct: c / bat.length, certas: c, total: bat.length, media: difs.length ? difs[difs.length >> 1] : 0 };
-  }
-
   // apresentação: do começo ao fim, gravada
   async function passoShow(s, p) {
     const m = M.MUSICAS[p.musica], comAc = !!p.ritmo; const seq = comAc ? seqAcordes(p) : seqMelodia(p);
@@ -374,7 +351,7 @@
   }
 
   // ---------- conduzir ----------
-  const PASSOS = { fala: passoFala, notas: passoNotas, frase: passoFrase, junto: passoJunto, acorde: passoAcorde, troca: passoTroca, ritmo: passoRitmo, acordes: passoAcordes, show: passoShow };
+  const PASSOS = { fala: passoFala, notas: passoNotas, frase: passoFrase, junto: passoJunto, acorde: passoAcorde, troca: passoTroca, acordes: passoAcordes, show: passoShow };
 
   async function abrir(titulo, fn) {
     const s = new Sessao(titulo); s.cena({ titulo: 'Preparando o som...', texto: 'Se o iPhone pedir, permita o microfone.' });

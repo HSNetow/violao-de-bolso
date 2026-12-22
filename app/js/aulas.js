@@ -7,7 +7,7 @@
  *   junto    toca com a banda, do devagar ao normal
  *   acorde   monta o acorde e confere corda por corda
  *   troca    vai e volta entre dois acordes, sem relógio
- *   ritmo    só a mão direita, com cordas abafadas
+ *   ritmo    a mão direita: em pedaços, sem relógio e depois com o pulso (batida.js)
  *   acordes  acompanha a música com acordes enquanto o app faz a melodia
  *   show     apresentação final, gravada para você ouvir e mostrar
  */
@@ -129,32 +129,33 @@
     {
       id: 'a11', fase: 'f3', titulo: 'Batida em cada tempo', musica: 'jingle', resumo: 'A mão direita vira um relógio',
       passos: [
-        { t: 'fala', titulo: 'O braço balança', texto: 'O movimento vem do pulso solto, como quem sacode água da mão. Comece com as cordas abafadas, sem pensar em acorde.', fig: 'pendulo' },
-        { t: 'ritmo', ritmo: 'r4', bpm: 66 },
+        { t: 'fala', titulo: 'O braço balança', texto: 'O movimento vem do pulso solto, como quem sacode água da mão. Desce tocando, sobe sem encostar, e nunca para.', fig: 'mao', ritmo: 'r4' },
+        { t: 'ritmo', ritmo: 'r4', alvo: 72 },
+        { t: 'ritmo', ritmo: 'r4', alvo: 76, acordes: ['G', 'D'] },
         { t: 'acordes', musica: 'ode', ritmo: 'r4', vel: 0.8 },
-        { t: 'acordes', musica: 'jingle', ritmo: 'r4' },
-        { t: 'show', musica: 'jingle', ritmo: 'r4' }]
+        { t: 'acordes', musica: 'jingle', ritmo: 'r4', vel: 0.85 },
+        { t: 'show', musica: 'jingle', ritmo: 'r4', vel: 0.85 }]
     },
     {
       id: 'a12', fase: 'f3', titulo: 'Entra a batida para cima', musica: 'saints', resumo: 'A mão sobe tocando no meio do tempo',
       passos: [
-        { t: 'fala', titulo: 'A mão já está subindo', texto: 'Para dar a próxima batida, a mão precisa subir. A batida para cima só aproveita esse caminho. Pegue só as cordas finas, de leve.', fig: 'pendulo' },
-        { t: 'ritmo', ritmo: 'sobe', bpm: 58 },
-        { t: 'ritmo', ritmo: 'dbc', bpm: 60 },
-        { t: 'acordes', musica: 'saints', ritmo: 'r4', vel: 0.75 },
-        { t: 'acordes', musica: 'saints', ritmo: 'dbc' },
-        { t: 'show', musica: 'saints', ritmo: 'dbc' }]
+        { t: 'fala', titulo: 'A mão já está subindo', texto: 'Para dar a próxima batida, a mão precisa subir. A batida para cima só aproveita esse caminho. Pegue só as cordas finas, de leve.', fig: 'mao', ritmo: 'sobe' },
+        { t: 'ritmo', ritmo: 'sobe', alvo: 64 },
+        { t: 'ritmo', ritmo: 'dbc', alvo: 68 },
+        { t: 'ritmo', ritmo: 'dbc', alvo: 72, acordes: ['G', 'D'] },
+        { t: 'acordes', musica: 'saints', ritmo: 'dbc', vel: 0.75 },
+        { t: 'show', musica: 'saints', ritmo: 'dbc', vel: 0.75 }]
     },
     {
       id: 'a13', fase: 'f3', titulo: 'O ritmo de mil músicas', musica: 'saints', resumo: 'Baixo, baixo-cima, cima-baixo-cima',
       passos: [
-        { t: 'fala', titulo: 'Uma batida no ar', texto: 'É o ritmo anterior com um truque: no tempo 3 a mão desce sem encostar nas cordas. Ela nunca para.', fig: 'pendulo', ritmo: 'pop' },
-        { t: 'ritmo', ritmo: 'dbc', bpm: 66 },
-        { t: 'ritmo', ritmo: 'pop', bpm: 54 },
-        { t: 'ritmo', ritmo: 'pop', bpm: 66 },
+        { t: 'fala', titulo: 'Uma batida no ar', texto: 'É o ritmo anterior com um truque: no tempo 3 a mão desce sem encostar nas cordas. Ela nunca para.', fig: 'mao', ritmo: 'pop' },
+        { t: 'ritmo', ritmo: 'pop', alvo: 68 },
+        { t: 'ritmo', ritmo: 'pop', alvo: 72, acordes: ['G'] },
+        { t: 'ritmo', ritmo: 'pop', alvo: 72, acordes: ['G', 'D'] },
         { t: 'acordes', musica: 'saints', ritmo: 'pop', vel: 0.7 },
-        { t: 'acordes', musica: 'jingle', ritmo: 'pop' },
-        { t: 'show', musica: 'jingle', ritmo: 'pop' }]
+        { t: 'acordes', musica: 'jingle', ritmo: 'pop', vel: 0.75 },
+        { t: 'show', musica: 'jingle', ritmo: 'pop', vel: 0.75 }]
     },
     {
       id: 'a14', fase: 'f3', titulo: 'Amazing Grace', musica: 'grace', resumo: 'Chega o Mi menor',

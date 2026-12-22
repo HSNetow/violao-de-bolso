@@ -243,3 +243,46 @@ motora. O que não foi lido não entrou como fundamento.
 - Relato do Simply Guitar: https://lowendbox.com/blog/how-i-became-jimi-hendrix-in-two-months-the-simply-guitar-app/
 - Carter e Grahn, 2016 (lido em resumo): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2016.01251/full
 - GuitarSet (Xi, Bittner, Pauwels, Ye, Bello, 2018), CC BY 4.0: https://zenodo.org/records/3371780
+
+## Sexta rodada: a mão direita
+
+O aluno disse que a batida era o que ele menos conseguia melhorar, e que no Simply Guitar isso era excelente. O treino
+antigo mostrava setas passando, com o ritmo inteiro de uma vez e o metrônomo já correndo.
+
+### O que se aproveitou da pesquisa
+
+- **A mão não para e a contagem é em voz alta** ("1 e 2 e"): JustinGuitar, aula de contar os "e", e Guitar Pro
+  Academy. Lidos pelo resumo da busca, não pela página inteira.
+- **Não achei descrição detalhada da aula de batida do Simply Guitar.** O treino daqui não é uma cópia dela.
+
+### Como virou o app
+
+| Dificuldade | No app |
+|---|---|
+| Não ver a mão | Mão desenhada que desce e sobe sem parar; no tempo vazio ela passa sem encostar |
+| Ritmo inteiro de uma vez | Duas metades, cada uma sem relógio e depois com o tique; só então juntas |
+| Velocidade imposta | O app mede a velocidade do aluno e parte dela |
+| "Errou" sem dizer onde | A batida que faltou fica vermelha, é dita pelo nome e, se insistir, vira um treino só dela |
+| Vir tarde no curso | Treino próprio na tela Aulas, disponível no primeiro dia |
+
+### Um defeito encontrado no caminho
+
+Com o aluno **em silêncio**, a banda do próprio app contava como acorde certo. O filtro que tira a música do microfone
+começava com confiança grande demais e levava uns 20 segundos para se acertar. Agora ele mede o volume do alto-falante
+na abertura, e o que ainda escapa é tratado como ruído.
+
+| Banda real do app em alto-falante e sala simulados (40 compassos com acorde) | Antes | Depois |
+|---|---|---|
+| Aluno mudo: acordes aceitos | 85% | 0% |
+| Aluno certo: acordes aceitos | 98% | 98% |
+| Aluno no acorde errado: aceitos | 35% | 15% |
+| Aluno certo: notas aceitas | 83% | 100% |
+
+Com o app três vezes mais alto e o som distorcido, o aluno mudo ainda leva 18% dos acordes. Nada disso foi medido
+ainda no iPhone do aluno nem com o violão dele.
+
+### Fontes desta rodada
+
+- Contar os "e" (lido em resumo): https://justinguitar.com/guitar-lessons/counting-ands-b1-305
+- Batida (lido em resumo): https://www.guitar-pro.com/academy/l/49330-strumming
+- Ritmo (lido em resumo): https://rhythmguitar.org/learn-rhythm-guitar

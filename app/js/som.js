@@ -79,8 +79,8 @@
       const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.09);
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(destino); o.start(t); o.stop(t + 0.2);
     },
-    tique(t, forte, destino) { // agudo, fora da faixa que o app escuta
-      const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = forte ? 7600 : 6600; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(forte ? 0.5 : 0.32, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0004, t + 0.05);
+    tique(t, forte, destino, vol) { // agudo, fora da faixa que o app escuta
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = forte ? 7600 : 6600; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || (forte ? 0.5 : 0.32), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0004, t + 0.05);
       o.connect(g); g.connect(destino || this.mestre); o.start(t); o.stop(t + 0.06);
     },
     acorde(id, t, vol, destino, op) {
@@ -153,6 +153,28 @@
       agenda();
       at.parar = () => { if (!at.vivo) return; at.vivo = false; clearTimeout(at.timer); try { g.gain.setTargetAtTime(0, c.currentTime, 0.05); setTimeout(() => g.disconnect(), 500); } catch (e) { /* ok */ } if (this.atual === at) this.atual = null; };
       this.atual = at; return at;
+    },
+    /* Laço sem fim: cada volta pode ter outra velocidade e outro acorde, sem parar a música.
+     * p: {bpm, tempos, contagem, volta(i) -> {bpm, sons: [[tempo, f(t, bt, destino)]]} ou null para acabar} */
+    laco(p) {
+      this.parar();
+      const c = this.ctx, g = c.createGain(), bt0 = 60 / p.bpm, cont = p.contagem || 0, t0 = c.currentTime + 0.18 + cont * bt0, vs = []; g.connect(this.mestre);
+      for (let k = 0; k < cont; k++) { const t = t0 - (cont - k) * bt0, forte = k % Math.max(2, p.tempos) === 0; this.escova(t, 0.13, forte ? 0.5 : 0.34, 500, g); this.tique(t, forte, g); }
+      const at = { vivo: true, g, vs, cont, t0 };
+      const agenda = () => {
+        if (!at.vivo) return;
+        for (;;) {
+          const u = vs[vs.length - 1], ini = u ? u.t0 + u.bt * p.tempos : t0; if (ini > c.currentTime + 0.45) break;
+          const v = p.volta(vs.length); if (!v) { at.acabou = ini; return; }
+          const bt = 60 / v.bpm; vs.push({ t0: ini, bt }); v.sons.forEach(([b, f]) => { try { f(Math.max(c.currentTime + 0.002, ini + b * bt), bt, g); } catch (e) { console.error(e); } });
+        }
+        at.timer = setTimeout(agenda, 90);
+      };
+      // em que volta e em que tempo cai um instante
+      at.em = (t) => { let i = vs.length - 1; if (i < 0) return { i: 0, b: (t - t0) / bt0, bt: bt0 }; while (i > 0 && vs[i].t0 > t) i--; return { i, b: (t - vs[i].t0) / vs[i].bt, bt: vs[i].bt }; };
+      at.pos = () => { const e = at.em(this.agora() - (c.outputLatency || 0)); return e.i * p.tempos + e.b; };
+      at.parar = () => { if (!at.vivo) return; at.vivo = false; clearTimeout(at.timer); try { g.gain.setTargetAtTime(0, c.currentTime, 0.05); setTimeout(() => g.disconnect(), 500); } catch (e) { /* ok */ } if (this.atual === at) this.atual = null; };
+      this.atual = at; agenda(); return at;
     },
     parar() { if (this.atual) this.atual.parar(); },
 
