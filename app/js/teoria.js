@@ -65,6 +65,20 @@
       nome: 'Bm', extenso: 'Si menor simplificado (Bm7, sem pestana)', casas: [-1, 2, 0, 2, 0, 2], dedos: [0, 1, 0, 2, 0, 3],
       dica: 'Versão do Si menor sem pestana: dedos na casa 2 das cordas 5, 3 e 1. Cordas 4 e 2 soltas. Não toque a 6ª.'
     },
+    Dm: {
+      nome: 'Dm', extenso: 'Ré menor', casas: [-1, -1, 0, 2, 3, 1], dedos: [0, 0, 0, 2, 3, 1],
+      dica: 'Parecido com o D, mas o dedo 1 vai para a 1ª corda, casa 1. Toque só as 4 cordas finas.'
+    },
+    // Formas de um dedo só, para começar a fazer música já
+    G1: {
+      nome: 'G', extenso: 'Sol com um dedo', casas: [-1, -1, 0, 0, 0, 3], dedos: [0, 0, 0, 0, 0, 3],
+      dica: 'Só o dedo 3, na 1ª corda, casa 3. Toque as 4 cordas finas.'
+    },
+    F: { nome: 'F', extenso: 'Fá maior com pestana (só a banda toca)', casas: [1, 3, 3, 2, 1, 1], dedos: [1, 3, 4, 2, 1, 1], soBanda: true, dica: '' },
+    C1: {
+      nome: 'C', extenso: 'Dó com um dedo', casas: [-1, -1, -1, 0, 1, 0], dedos: [0, 0, 0, 0, 1, 0],
+      dica: 'Só o dedo 1, na 2ª corda, casa 1. Toque as 3 cordas finas.'
+    },
     // Formatos do Wonderwall (dedos 3 e 4 fixos na casa 3 das cordas 2 e 1)
     Em7: {
       nome: 'Em7', extenso: 'Mi menor com sétima (formato Wonderwall)', casas: [0, 2, 2, 0, 3, 3], dedos: [0, 1, 2, 0, 3, 4],
@@ -127,72 +141,10 @@
   }
 
   const cacheMoldes = new Map();
-  // moldes gravados do violão do próprio aluno: {id: {c: [12 números], capo}}
-  let pessoais = {};
-  const FAMILIA_WW = ['Em7', 'Gww', 'Dsus4', 'A7sus4', 'Cadd9'];
-  // familia: acordes que podem ser confundidos entre si numa mesma lição
-  function familiaDe(id) { return FAMILIA_WW.includes(id) ? FAMILIA_WW : Object.keys(ACORDES).filter((k) => !FAMILIA_WW.includes(k)); }
-  // o som gravado c (12 números) é mesmo do acorde id? Retorna {ok, sim, melhor}
-  function conferirSom(c, id, capo) {
-    const sims = familiaDe(id).map((o) => [o, cosseno(c, moldeDeNotas(notasDoAcorde(ACORDES[o], capo)))]).sort((a, b) => b[1] - a[1]);
-    const sim = (sims.find((x) => x[0] === id) || [id, 0])[1];
-    return { ok: sim >= 0.75 && sims[0][1] - sim < 0.02, sim, melhor: sims[0][0] };
-  }
-  // guarda os moldes válidos e devolve a lista dos descartados
-  function definirMoldesPessoais(obj) {
-    pessoais = {};
-    const descartados = [];
-    Object.entries(obj || {}).forEach(([id, p]) => {
-      if (!ACORDES[id] || !p || !p.c || p.c.length !== 12) { descartados.push(id); return; }
-      if (conferirSom(p.c, id, p.capo || 0).ok) pessoais[id] = p; else descartados.push(id);
-    });
-    cacheMoldes.clear();
-    return descartados;
-  }
-  function temMoldePessoal(id) { return !!(pessoais[id] && pessoais[id].c && pessoais[id].c.length === 12); }
-  function moldeDeAcorde(id, capo, soSintetico) {
-    const usaPessoal = !soSintetico && temMoldePessoal(id);
-    const chave = id + '@' + (capo || 0) + (usaPessoal ? 'p' : '');
-    if (!cacheMoldes.has(chave)) {
-      let m = moldeDeNotas(notasDoAcorde(ACORDES[id], capo));
-      if (usaPessoal) {
-        const p = pessoais[id], d = (((capo || 0) - (p.capo || 0)) % 12 + 12) % 12, rot = new Float64Array(12);
-        for (let i = 0; i < 12; i++) rot[(i + d) % 12] = p.c[i];
-        const mix = new Float64Array(12);
-        for (let i = 0; i < 12; i++) mix[i] = 0.35 * m[i] + 0.65 * rot[i];
-        m = normalizar(mix);
-      }
-      cacheMoldes.set(chave, m);
-    }
+  function moldeDeAcorde(id, capo) {
+    const chave = id + '@' + (capo || 0);
+    if (!cacheMoldes.has(chave)) cacheMoldes.set(chave, moldeDeNotas(notasDoAcorde(ACORDES[id], capo)));
     return cacheMoldes.get(chave);
-  }
-
-  // Moldes genéricos (qualquer tom) para o detector livre
-  const QUALIDADES = [
-    { suf: '', int: [0, 4, 7] },
-    { suf: 'm', int: [0, 3, 7] },
-    { suf: '7', int: [0, 4, 7, 10] },
-    { suf: 'm7', int: [0, 3, 7, 10] },
-    { suf: '7M', int: [0, 4, 7, 11] },
-    { suf: 'sus2', int: [0, 2, 7] },
-    { suf: 'sus4', int: [0, 5, 7] }
-  ];
-  let moldesGenericos = null;
-  function obterMoldesGenericos() {
-    if (moldesGenericos) return moldesGenericos;
-    moldesGenericos = [];
-    for (let r = 0; r < 12; r++) {
-      for (const q of QUALIDADES) {
-        const baixo = 40 + ((r - 4 + 12) % 12); // tônica entre E2 e D#3
-        const midis = [baixo, baixo + 12];
-        q.int.forEach((i) => { if (i) midis.push(baixo + 12 + i); });
-        midis.push(baixo + 24);
-        midis.push(baixo + 24 + q.int[1]);
-        midis.push(baixo + 7);
-        moldesGenericos.push({ nome: NOMES_NOTAS[r] + q.suf, raiz: r, molde: moldeDeNotas(midis) });
-      }
-    }
-    return moldesGenericos;
   }
 
   function normalizar(v) {
@@ -212,8 +164,7 @@
 
   const Teoria = {
     NOMES_NOTAS, NOMES_SOLFEJO, CORDAS_SOLTAS, NOMES_CORDAS, ACORDES, FMIN, FMAX, AMP_HARM,
-    freqDeMidi, midiDeFreq, nomeDeMidi, notasDoAcorde, moldeDeNotas, moldeDeAcorde, definirMoldesPessoais, temMoldePessoal, conferirSom,
-    obterMoldesGenericos, normalizar, cosseno, respostaMic
+    freqDeMidi, midiDeFreq, nomeDeMidi, notasDoAcorde, moldeDeNotas, moldeDeAcorde, normalizar, cosseno, respostaMic
   };
   raiz.Teoria = Teoria;
   if (typeof module !== 'undefined' && module.exports) module.exports = Teoria;

@@ -182,3 +182,64 @@ Fontes:
 - https://project-archives.etc.cmu.edu/2019/fall/jam-session/index.php/2019/12/06/innovative-and-engaging-rhythm-games
 - https://eastondev.com/blog/en/posts/dev/20260521-game-feedback-feel/
 - https://gamedeveloper.com/design/6-mistakes-that-ll-drain-the-juice-out-of-your-game
+
+## Quinta rodada: por que não ensinava, e o que mudou
+
+### O defeito que estragava tudo
+
+Os limites da escuta tinham sido ajustados com violão sintetizado em volume alto. No volume em que um celular
+apoiado a meio metro recebe o violão, o app ficava praticamente surdo e recusava o que estava certo. Nenhuma
+didática funciona assim. A escuta foi refeita e medida com **gravações de violão de verdade** (GuitarSet: 6
+violonistas, 360 gravações), rebaixadas para o volume de um celular e com ruído de sala.
+
+| Medida em gravações reais, volume de celular | Resultado |
+|---|---|
+| Nota certa aceita (solos rápidos de violonistas, 1.661 notas) | 93% |
+| Nota errada a meio tom / um tom, aceita | 5 a 7% / 3% |
+| Acorde certo aceito | 88 a 93% |
+| Acorde errado aceito | cerca de 2% |
+| Batidas da mão direita ouvidas | 90% (toques inventados: 12%) |
+
+Aluno iniciante toca mais devagar e mais separado que esses violonistas, o que é mais fácil de ouvir. Com notas
+reais tocadas no ritmo das aulas (`testes/teste-escuta.js`), o acerto fica entre 97 e 100%.
+
+Um segundo defeito da mesma família apareceu nos testes: tocando o ritmo sem parar, o app tomava o próprio violão
+por ruído da sala e perdia 30 a 40% das batidas. Corrigido, e agora há um teste de um minuto de batida contínua.
+
+### O que a pesquisa disse
+
+- **Simply Guitar (central de ajuda):** começa por três cursos básicos comuns e só depois divide em melodia (Lead)
+  e acordes (Chords). Riffs e melodias de um lado; acordes, trocas e batida do outro; no fim os dois se juntam.
+  A afinação roda sozinha na primeira vez, porque afinar bem ajuda o app a ouvir.
+- **Relato de quem fez 61 horas do Simply Guitar (LowEndBox):** cada lição ensina uma coisa e logo a usa numa música
+  simplificada; acordes difíceis entram em versão fácil; a banda faz o aluno soar melhor do que é. Críticas: vai bem
+  em notas soltas e sofre em acordes, dá para passar sem tocar a sequência pedida, e a banda esconde os erros, por
+  isso vale ouvir a si mesmo.
+- **Prática em música (Carter e Grahn, 2016):** com dez clarinetistas avançados, alternar os trechos reteve mais que
+  repetir um só em bloco, embora pareça pior durante o treino. O estudo é pequeno e não é com iniciantes. A evidência
+  sobre espaçar o estudo em música é escassa e inconclusiva.
+
+Não consegui abrir para leitura o curso do JustinGuitar, a análise do guitar.com nem dois artigos sobre aprendizagem
+motora. O que não foi lido não entrou como fundamento.
+
+### Como isso virou o app
+
+| Ideia | No app |
+|---|---|
+| Melodia antes de acorde | Fase 1 inteira é nota por nota, e já na 3ª aula sai a Ode à Alegria |
+| Uma coisa nova por vez, usada logo numa música | Cada aula apresenta no máximo uma novidade e termina tocando |
+| O acorde sozinho não soa como música | O aluno faz os acordes e o app faz a melodia por cima |
+| Esperar o aluno | Sem relógio primeiro; na gravação original, a música pausa até o acorde certo soar |
+| Repetir só o que falhou | O app acha o pedaço em que você hesitou e repete só ele, duas vezes |
+| Alternar em vez de repetir em bloco | O aquecimento traz de volta trocas e músicas de aulas anteriores |
+| A banda esconde erros | A apresentação final é gravada para você se ouvir |
+| Ritmo montado aos poucos | Mão que não para, cordas abafadas, depois acordes: ↓, ↓↑, ↓ ↓↑, ↓ ↓↑ ↑↓↑ |
+| Nunca prender o aluno | "Toquei certo" e "Pular" em todo passo |
+
+### Fontes desta rodada
+
+- Simply Guitar, caminho dos cursos: https://guitar-help.hellosimply.com/en/articles/5834463-choose-your-course-path
+- Simply Guitar, afinação: https://guitar-help.hellosimply.com/en/articles/5834455-tune-your-guitar-in-simply-guitar
+- Relato do Simply Guitar: https://lowendbox.com/blog/how-i-became-jimi-hendrix-in-two-months-the-simply-guitar-app/
+- Carter e Grahn, 2016 (lido em resumo): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2016.01251/full
+- GuitarSet (Xi, Bittner, Pauwels, Ye, Bello, 2018), CC BY 4.0: https://zenodo.org/records/3371780

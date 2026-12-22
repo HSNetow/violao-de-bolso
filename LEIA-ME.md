@@ -1,175 +1,121 @@
 # Violão de Bolso
 
-App para aprender violão com o microfone conferindo seus acordes e o seu ritmo.
-Funciona no navegador do celular ou do computador. Não precisa de loja de aplicativos.
+App pessoal para aprender violão no celular. O microfone ouve o que você toca e o app espera por você.
+Funciona no navegador; não precisa de loja de aplicativos.
 
-**Abra no celular:** https://hsnetow.github.io/violao-de-bolso/
-(depois, no menu do navegador, use **Adicionar à tela inicial**)
+## Por onde começar
+
+1. Abra o app e toque no cartão grande do topo da tela **Aulas**. Ele sempre mostra a próxima coisa a fazer.
+2. Na primeira vez, o app afina o violão com você, corda por corda. Ele confere de novo a cada 3 horas.
+3. Faça uma aula por dia. Cada uma tem de 5 a 10 minutos e termina numa música.
+
+Se o app não reconhecer algo que você tocou certo, use **Toquei certo**. A aula continua e o som fica
+guardado no aparelho (em Ferramentas), para a escuta poder ser corrigida depois. **Pular** também está sempre lá.
 
 ## Como abrir
 
 ### No computador
 
-1. Dê dois cliques em `iniciar.bat`.
-2. O navegador abre em `http://localhost:8080`. Se não abrir, digite esse endereço.
-3. Na primeira lição com microfone, o navegador pede permissão: clique em **Permitir**.
+Dê dois cliques em `iniciar.bat`. O navegador abre em `http://localhost:8080`. Permita o microfone.
+Precisa do [Node.js](https://nodejs.org), já instalado nesta máquina.
 
-Precisa do [Node.js](https://nodejs.org) instalado (já está nesta máquina).
+### No iPhone
 
-### No celular (recomendado: dá para deixar o celular apoiado na frente do violão)
+O Safari só libera o microfone em páginas seguras (`https`).
 
-1. Deixe o `iniciar.bat` rodando no computador.
-2. Celular e computador precisam estar **no mesmo Wi-Fi**.
-3. No celular, abra o endereço `https://...:8443` que aparece na janela preta do servidor.
-   No computador, a aba **Perfil → Abrir no celular** mostra um QR code com esse endereço.
-4. O celular vai avisar que a conexão "não é particular" ou que o certificado não é confiável.
-   Isso acontece porque o certificado foi criado no seu próprio computador.
-   - **Android (Chrome):** toque em **Avançado** e depois em **Continuar para 192.168...**
-   - **iPhone (Safari):** toque em **Mostrar Detalhes** e depois em **visitar este site**.
-5. Permita o microfone quando o app pedir.
-6. Opcional: no menu do navegador, **Adicionar à tela inicial** cria um ícone de app.
+- **Pela rede de casa:** deixe o `iniciar.bat` aberto no computador, com o celular no mesmo Wi-Fi, e abra no
+  Safari o endereço `https://...:8443` que aparece na janela preta. O aviso de certificado é esperado, porque ele
+  foi criado no seu computador: toque em **Mostrar Detalhes** e depois em **visitar este site**.
+- **Pela internet:** a pasta `app/` pode ser hospedada em qualquer serviço com https. A automação em
+  `.github/workflows/publicar.yml` publica no GitHub Pages a cada envio para a branch `main`. Esse endereço é
+  público para quem o tiver.
 
-Se o Windows perguntar sobre o Firewall ao abrir o servidor, permita em **Redes privadas**.
-Sem isso o celular não consegue chegar no computador.
+No menu de compartilhar do Safari, **Adicionar à Tela de Início** cria o ícone do app.
 
-Por que https? Os navegadores só liberam o microfone em páginas seguras (`https://`) ou em
-`localhost`. Por isso o computador usa `http://localhost` e o celular usa `https://`.
+### Para o microfone ouvir bem
 
-## Publicar na internet (celular sem depender do PC)
+- Celular apoiado a uns 50 cm do violão, com a tela virada para você.
+- **Pode usar sem fone.** O app conhece o som que ele mesmo toca e o retira do microfone.
+- Evite fone Bluetooth: ele troca o microfone do celular pelo do fone, que é pior para violão.
+- Violão afinado. O app compara a altura do que você toca com a nota pedida.
 
-A pasta `app/` é um site estático completo. Hospedado num serviço com https de verdade, o
-celular abre sem aviso de certificado. Depois da primeira visita, o app funciona **até sem
-internet** (os arquivos ficam guardados no celular), e dá para usar **Adicionar à tela inicial**
-para ter um ícone de app. O progresso salvo no celular é separado do progresso do PC.
+## O que você aprende
 
-O site é público: qualquer pessoa com o endereço consegue abrir. Ele não tem letras de música
-nem dados seus, só o app.
+| Fase | Aulas | O que toca no fim |
+|---|---|---|
+| Primeiras melodias | 1 a 6 | Ode à Alegria, Jingle Bells, Parabéns, O Rei da Montanha |
+| Acordes que viram música | 7 a 10 | Você faz os acordes e o app faz a melodia: Noite Feliz, Parabéns |
+| A mão do ritmo | 11 a 14 | Para baixo, para cima e o ritmo ↓ ↓↑ ↑↓↑, até Amazing Grace |
+| Som de violeiro | 15 e 16 | House of the Rising Sun dedilhada e Für Elise |
 
-### Opção A: Netlify Drop (mais simples, sem instalar nada)
+Cada aula segue a mesma ordem: ouvir, fazer sem relógio, repetir só o pedaço difícil, tocar devagar com a banda e
+apresentar. A apresentação é gravada para você se ouvir.
 
-1. Entre em https://app.netlify.com/drop e crie uma conta grátis (pode ser com o Google).
-2. Arraste a pasta `app` para a página.
-3. Pronto: o Netlify mostra um endereço `https://...netlify.app`. Abra no celular.
-4. Para atualizar depois: no site do Netlify, aba **Deploys**, arraste a pasta `app` de novo.
+As melodias escritas no app são de domínio público. O app não tem letras.
 
-### Opção B: GitHub Pages (atualiza sozinho a cada mudança)
+## As suas músicas
 
-O projeto já tem a automação em `.github/workflows/publicar.yml`: cada envio para a branch
-`main` publica a pasta `app/`.
+Em **Músicas** estão Hurt, Knockin' on Heaven's Door, A Horse With No Name, Wonderwall, Tempo Perdido,
+Pais e Filhos, Stand By Me e Let It Be, e dá para adicionar outras informando os acordes.
 
-1. Crie uma conta em https://github.com e um repositório público (por exemplo `violao-de-bolso`).
-2. Envie o projeto para ele (a pasta `certificado/` fica de fora pelo `.gitignore`).
-3. No repositório: **Settings → Pages → Source: GitHub Actions**.
-4. O endereço fica `https://SEU-USUARIO.github.io/violao-de-bolso/`.
+Escolha o seu arquivo de áudio na página da música. O app acha o andamento e cada troca de acorde, e monta um curso
+curto para tocar **com a gravação original**: a gravação espera você trocar de acorde, depois segue devagar e
+depois na velocidade normal.
 
-Com o GitHub CLI (`winget install GitHub.cli` e depois `gh auth login`), o Claude consegue
-criar o repositório e publicar as atualizações por você.
+- O arquivo fica só no aparelho. No computador, também vale colocá-lo em `musicas-originais/`, que nunca vai para o GitHub.
+- Se a música pede capotraste e você não tem um, o app desce o tom da gravação.
+- Em gravações com muitos instrumentos a análise pode errar trechos, e o app avisa quando desconfia do resultado.
 
-Para refazer os ícones depois de mudar o `app/icone.svg`, ajuste e rode
-`node ferramentas/gerar-icones.js`.
+## Limites conhecidos
 
-## Dicas para o microfone ouvir bem
+- O microfone não distingue palhetada para baixo de palhetada para cima. O app confere o tempo; as setas guiam a direção.
+- A mesma nota uma oitava acima ou abaixo costuma ser aceita.
+- O app não vê a sua mão. Postura e posição do pulso ficam de fora.
+- A escuta foi medida com gravações de violão de verdade, mas não com o seu violão e o seu iPhone.
 
-- Celular a uns 50 cm do violão, em lugar silencioso.
-- Fone de ouvido ajuda: o clique do metrônomo não vaza para o microfone.
-- Faça a lição **Sincronize o app** (unidade 1) para o tempo das batidas ser medido com precisão.
-- Se o app não ouvir as palhetadas para cima, aumente **Perfil → Sensibilidade das batidas**.
-- **Treino → Detector de acordes** mostra em tempo real o que o app está ouvindo.
-- Sem violão por perto? **Perfil → Modo demonstração** liga um violão virtual que toca nas lições.
+## Como o app escuta
 
-## O que tem no app
+1. **Tira o próprio som.** Um filtro adaptativo aprende como o alto-falante chega ao microfone e subtrai a música
+   do app. O mesmo cálculo mede o atraso do aparelho, então não há tela de sincronização.
+2. **Nota.** Duas testemunhas: a altura do som (YIN) e o que nasceu no espectro depois da palhetada, para funcionar
+   com outras cordas ainda soando.
+3. **Acorde.** Um classificador treinado com 2.451 acordes gravados por 6 violonistas.
+4. **Volume.** Todos os limites são relativos ao volume do momento. A versão antiga usava limites fixos e ficava
+   surda no volume real de um celular.
 
-- **Trilha** com 8 unidades e 48 lições: conhecer o violão, afinar, sincronizar, palhetada para
-  baixo, 17 acordes (incluindo F e Bm sem pestana e os formatos de Wonderwall), troca de 1 minuto,
-  palhetada para cima, ritmo universal (↓ ↓↑ ↑↓↑) e um desafio no fim de cada unidade.
-- **Banda de acompanhamento:** nas músicas você toca junto com bateria e baixo. No ritmo Fácil,
-  uma batida por acorde já soa como música. Com fone de ouvido o app confere também as batidas.
-- **Sua música:** a tela inicial mostra a música escolhida, os acordes que faltam e o próximo passo.
-- **Tocar com a gravação original:** coloque o seu arquivo de áudio na pasta `musicas-originais/` (no PC) ou
-  escolha o arquivo na página da música (no celular). O app toca a gravação e mostra cada acorde no instante real
-  da troca. O áudio fica só no aparelho e nunca vai para o GitHub. Hoje disponível para Hurt; para medir outra
-  música: `node ferramentas/analisar-gravacao.js <arquivo> <acordes>`. Use fone de ouvido.
-- **Qualquer música com a gravação:** na página da música, escolha o arquivo de áudio. O app analisa a gravação no
-  próprio aparelho (afinação, tom e instante de cada troca de acorde), avisa se precisa de capotraste e monta a escada
-  de etapas. Testado contra a linha do tempo de Hurt revisada à mão: 92% de concordância.
-- **Esperar por mim:** a gravação pausa até o acorde certo soar. **Repetir o trecho:** o trecho volta sozinho.
-- **Calibrar meus acordes:** o app grava o som real de cada acorde no seu violão e passa a comparar com ele.
-- **O app aprende com os seus erros:** a troca que mais falha nas músicas aparece no resultado, com botão para
-  treinar 1 minuto, e passa a ser escolhida no Treino do dia.
-- **Treino do dia:** 3 exercícios curtos e adaptativos. A troca de 1 minuto no seu par mais lento, a
-  "escada do ritmo" (↓↓↓↓ → ↓↑↓↑ → ↓ ↓↑ ↓ ↓↑ → ↓ ↓↑ ↑↓↑, de 50 bpm para cima, subindo 5 bpm a cada
-  85% de acerto) e a troca dentro do ritmo.
-- **Treino de ritmo:** você escolhe ritmo, velocidade e acordes, ouve o exemplo e toca.
-- **Teste de nivelamento** para quem já sabe alguns acordes, e **Pular até aqui** em cada unidade.
-- **8 músicas**, só com os acordes (sem letra), em versão simplificada para estudo:
-  A Horse With No Name, Knockin' on Heaven's Door, Stand By Me, Let It Be, Tempo Perdido,
-  Pais e Filhos, Hurt (Johnny Cash) e Wonderwall. Cada uma tem treino por partes e o
-  **projeto final**: tocar a música inteira, com 3 níveis de ritmo e velocidade de 50% a 100%.
-- **Gamificação:** estrelas, XP e níveis, dias seguidos, meta diária de minutos tocados e 21 conquistas.
-- **Treino livre:** afinador, detector de acordes, troca de 1 minuto com qualquer par, metrônomo
-  e dicionário de acordes com som de exemplo.
-- O progresso fica salvo no navegador. Em **Perfil** dá para exportar e importar o progresso.
-  Celular e computador guardam progressos separados.
-
-## Como o app escuta o violão
-
-Tudo roda no próprio aparelho, sem enviar áudio para lugar nenhum.
-
-1. **Acorde certo?** O som do microfone passa por uma FFT de 16.384 pontos (cerca de 0,34 s).
-   Os picos do espectro viram um *cromagrama*: quanto de cada uma das 12 notas está soando.
-   Para cada acorde, o app monta um "molde" a partir da posição dos dedos (as notas de cada corda
-   e seus harmônicos, já contando o capotraste) e compara por semelhança de cosseno. O acorde
-   passa quando é o mais parecido entre os candidatos e a semelhança é alta.
-2. **Corda abafada?** Para as cordas cuja nota não se confunde com outra, o app procura a nota
-   no espectro e pinta a bolinha embaixo do diagrama de verde ou vermelho.
-3. **Batida no tempo?** Um detector de ataques (fluxo espectral em quadros de 5 ms, entre 150 Hz
-   e 4 kHz) marca o instante de cada palhetada. O clique do metrônomo fica em 6 a 9 kHz, fora
-   dessa faixa, para não ser confundido com batida. O atraso do celular é descontado.
-4. **Afinador:** algoritmo YIN.
-
-A direção da palhetada (para baixo ou para cima) não dá para ouvir com segurança pelo microfone.
-O app confere o momento de cada batida e mostra as setas para você seguir.
+Tudo roda no aparelho. Nenhum áudio é enviado.
 
 ### Testes
 
 ```bash
-node testes/teste-deteccao.js
+node testes/teste-escuta.js    # notas e acordes em volume de celular, com e sem música no alto-falante
+node testes/teste-musicas.js   # melodias, acordes e aulas coerentes entre si
+node testes/teste-analise.js   # análise de gravação contra a linha do tempo de Hurt revisada à mão
 ```
 
-O teste gera violão sintetizado (Karplus-Strong) com desafinação, ruído e o corte de graves de
-um microfone de celular. Resultado atual:
-
-| Teste | Resultado |
-|---|---|
-| Acorde certo aceito | 99,3% (405 de 408) |
-| Acorde errado rejeitado | 100% (432 de 432) |
-| Ruído aceito como acorde | 0 |
-| Erro do afinador | 0,04 cent |
-| Batidas detectadas com metrônomo vazando | 39 de 42, 2 extras |
-
-Violão sintetizado não é violão de verdade: os limites (semelhança mínima de 0,80 e a
-sensibilidade das batidas) podem precisar de ajuste depois de testar com o seu violão.
+`testes/aluno-virtual.js` é um aluno robô que faz as aulas inteiras no navegador, com o som do alto-falante vazando
+no microfone. Os resultados medidos estão no fim do [PESQUISA.md](PESQUISA.md).
 
 ## Arquivos
 
 ```
-iniciar.bat            abre o servidor e o navegador
-servidor.js            servidor local (http 8080 e https 8443), sem dependências
-certificado/           certificado do https, gerado na primeira vez (não compartilhe)
-app/index.html         o app
-app/js/teoria.js       notas, banco de acordes e moldes
-app/js/dsp.js          FFT, cromagrama, afinador, detector de batidas, sintetizador
-app/js/audio.js        microfone, metrônomo, violão virtual
-app/js/conteudo.js     trilha, ritmos, músicas, conquistas
-app/js/estado.js       progresso, XP, sequência de dias
-app/js/pista.js        pista rolante dos exercícios e músicas
-app/js/licoes.js       cada tipo de lição e as ferramentas
-app/js/app.js          telas Trilha, Músicas, Treino e Perfil
-testes/                teste do motor de áudio
-ferramentas/           gerador dos ícones PNG
-.github/workflows/     publicação automática no GitHub Pages
-PESQUISA.md            pesquisa sobre os apps pagos
+app/js/teoria.js, dsp.js        notas, acordes e espectro
+app/js/cancelador.js            tira do microfone a música do alto-falante
+app/js/escuta.js                julga notas e acordes
+app/js/captura.js, som.js       microfone, violão gravado, banda
+app/js/musicas.js, aulas.js     melodias e o caminho das 16 aulas
+app/js/aula.js                  o motor de cada passo da aula
+app/js/minhas.js, analise.js    músicas do usuário e análise da gravação
+app/js/braco.js, pauta.js, figuras.js   desenhos
+app/js/app.js, ui.js, estado.js telas e progresso
+app/sons/violao.mp3             notas de violão (GuitarSet, CC BY 4.0)
+servidor.js, iniciar.bat        servidor local
 ```
 
-Para adicionar uma música, copie um bloco em `MUSICAS` no `app/js/conteudo.js`.
-Os compassos são separados por `|`, e dois acordes no mesmo compasso dividem o tempo.
+Para criar uma aula, copie um bloco em `app/js/aulas.js`. Para uma melodia, `app/js/musicas.js`.
+Ao mudar o app, suba a versão do cache em `app/sw.js` e o `VERSAO` em `app/js/app.js`.
+
+## Créditos
+
+Sons de violão e dados de treino: **GuitarSet** (Xi, Bittner, Pauwels, Ye, Bello, ISMIR 2018), licença CC BY 4.0,
+https://zenodo.org/records/3371780. As notas foram recortadas, niveladas e comprimidas.

@@ -38,7 +38,7 @@
     // tom: em que casa do capotraste os formatos da música combinam melhor com a gravação
     let melhorCapo = 0, melhorNota = -1;
     for (let capo = 0; capo <= 7; capo++) {
-      const moldes = ids.map((id) => T.moldeDeAcorde(id, capo, true));
+      const moldes = ids.map((id) => T.moldeDeAcorde(id, capo));
       let soma = 0;
       for (const i of ativos) { let m = 0; for (const mo of moldes) m = Math.max(m, T.cosseno(chromas[i], mo)); soma += m; }
       const nota = soma / (ativos.length || 1);
@@ -47,7 +47,7 @@
     avisar(0.85); await pausa();
 
     // Viterbi: segue o acorde mais provável, com custo para trocar (evita piscar)
-    const moldes = ids.map((id) => T.moldeDeAcorde(id, melhorCapo, true));
+    const moldes = ids.map((id) => T.moldeDeAcorde(id, melhorCapo));
     const K = ids.length + 1, PEN = 0.35;
     const emis = chromas.map((c, i) => {
       const s = moldes.map((m) => T.cosseno(c, m));
@@ -98,6 +98,20 @@
     };
   }
 
+  // pulso da música: repetição mais forte das "pancadas" entre 58 e 152 bpm (ou perto do valor conhecido)
+  function estimarBpm(x, SR, perto) {
+    const N = 1024, H = Math.round(SR / 100), n = Math.floor((x.length - N) / H), env = new Float32Array(n), fft = DSP.criarFFT(N), jan = DSP.janelaHann(N), q = new Float32Array(N); let ant = null;
+    for (let k = 0; k < n; k++) {
+      for (let i = 0; i < N; i++) q[i] = x[k * H + i] * jan[i];
+      const r = fft(q), at = new Float32Array(N / 2); let s = 0; for (let i = 1; i < N / 2; i++) { at[i] = Math.log(1 + 100 * Math.hypot(r.re[i], r.im[i])); if (ant && at[i] > ant[i]) s += at[i] - ant[i]; } env[k] = s; ant = at;
+    }
+    const L = 40, c = new Float32Array(n); let soma = 0; for (let i = 0; i < n; i++) { soma += env[i]; if (i >= L) soma -= env[i - L]; c[i] = Math.max(0, env[i] - soma / Math.min(i + 1, L)); }
+    const ac = (l) => { const a = Math.floor(l), f = l - a; let s = 0; for (let i = 0; i + a + 1 < n; i++) s += c[i] * (c[i + a] * (1 - f) + c[i + a + 1] * f); return s / (n - a); };
+    let melhor = 0, bpm = perto || 90; const lo = perto ? perto * 0.93 : 58, hi = perto ? perto * 1.07 : 152;
+    for (let b = lo; b <= hi; b += 0.25) { const l = 6000 / b, v = (ac(l) + 0.7 * ac(2 * l) + 0.5 * ac(4 * l)) * (perto ? 1 : Math.exp(-Math.pow(Math.log2(b / 95), 2) / 0.7)); if (v > melhor) { melhor = v; bpm = b; } }
+    return bpm;
+  }
+
   async function analisarBlob(blob, m, progresso) {
     const AC = raiz.OfflineAudioContext || raiz.webkitOfflineAudioContext;
     if (!AC) throw new Error('este navegador não consegue decodificar áudio');
@@ -111,10 +125,11 @@
       for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) mix[i] += d[i] / buf.numberOfChannels; }
       x = mix;
     }
-    return analisarAmostras(x, buf.sampleRate, m.acordes, { bpm: m.bpm }, progresso);
+    const r = await analisarAmostras(x, buf.sampleRate, m.acordes, { bpm: m.bpm }, progresso);
+    r.batida = 60 / estimarBpm(x.subarray(0, Math.min(x.length, Math.round(buf.sampleRate * 90))), buf.sampleRate, m.bpm); return r;
   }
 
-  const Analise = { analisarAmostras, analisarBlob };
+  const Analise = { estimarBpm, analisarAmostras, analisarBlob };
   raiz.Analise = Analise;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analise;
 })(typeof window !== 'undefined' ? window : globalThis);

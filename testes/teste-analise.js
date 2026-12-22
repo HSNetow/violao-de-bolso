@@ -15,8 +15,8 @@ const arq = fs.existsSync(pasta) && fs.readdirSync(pasta).find((n) => /hurt/i.te
 if (!arq) { console.log('Sem a gravação de Hurt em musicas-originais/: teste pulado.'); process.exit(0); }
 
 // linha do tempo de referência, tirada do conteúdo do app
-const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'conteudo.js'), 'utf8');
-const ref = JSON.parse(/acordes: (\[\[.*?\]\])\n/s.exec(src)[1]);
+const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'minhas.js'), 'utf8');
+const ref = /acordes: '(0\.1 Am [^']+)'/.exec(src)[1].split(' ').reduce((l, v, i) => { if (i % 2) l[l.length - 1].push(v === '-' ? null : v); else l.push([Number(v)]); return l; }, []);
 const ids = ['Am', 'C', 'Dsus2', 'G', 'Fmaj7'];
 const SR = 22050;
 

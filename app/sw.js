@@ -1,11 +1,12 @@
 // Guarda os arquivos do app para abrir mesmo sem internet.
 // Estratégia: tenta a rede primeiro (pega sempre a versão nova) e usa o cache se falhar.
-const CACHE = 'violao-de-bolso-v13';
+const CACHE = 'violao-de-bolso-v14';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest', 'icone.svg',
   'icone-192.png', 'icone-512.png', 'icone-mascara-512.png', 'icone-apple-180.png',
-  'js/teoria.js', 'js/dsp.js', 'js/conteudo.js', 'js/estado.js', 'js/ui.js',
-  'js/audio.js', 'js/pista.js', 'js/analise.js', 'js/licoes.js', 'js/app.js'
+  'sons/violao.mp3', 'js/captura.js',
+  'js/teoria.js', 'js/dsp.js', 'js/cancelador.js', 'js/escuta.js', 'js/analise.js', 'js/musicas.js', 'js/aulas.js', 'js/ui.js', 'js/estado.js',
+  'js/som.js', 'js/braco.js', 'js/pauta.js', 'js/figuras.js', 'js/aula.js', 'js/minhas.js', 'js/app.js'
 ];
 
 self.addEventListener('install', (e) => {
@@ -22,7 +23,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gravacoes/')) return;
   const guardar = url.origin === self.location.origin || url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com');
   e.respondWith(
     fetch(req, url.origin === self.location.origin ? { cache: 'no-cache' } : undefined)

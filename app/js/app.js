@@ -1,350 +1,115 @@
-/* Telas principais: Trilha, Músicas, Treino e Perfil. */
+/* As três telas: Aulas, Músicas e Ferramentas. */
 (function () {
   'use strict';
-  const { el, icone, estrelas, diagrama, aviso, abrirPalco } = window.UI;
-  const C = window.Conteudo, E = window.Estado, L = window.Licoes, T = window.Teoria, M = window.Motor;
+  const { el, icone, estrelas, aviso } = window.UI;
+  const E = window.Estado, A = window.Aulas, M = window.Musicas, T = window.Teoria, L = window.Aula, S = window.Som, W = window.Minhas;
+  const VERSAO = '2026.12.22';
+  const main = document.getElementById('conteudo'), abas = document.getElementById('abas');
+  let aba = 'aulas', sub = null;
+  const nomeAc = (id) => T.ACORDES[id].nome;
 
-  const ABAS = [
-    { id: 'trilha', nome: 'Trilha', ic: 'trilha' },
-    { id: 'musicas', nome: 'Músicas', ic: 'musica' },
-    { id: 'treino', nome: 'Treino', ic: 'treino' },
-    { id: 'perfil', nome: 'Perfil', ic: 'perfil' }
-  ];
-  const ICONE_TIPO = { info: 'info', afinar: 'afinar', calibrar: 'relogio', ritmo: 'setas', acorde: 'acorde', troca: 'troca', progressao: 'bandeira' };
-  const VERSAO = '2026.11.28b';
-  let aba = 'trilha';
-  const main = () => document.getElementById('conteudo');
-
-  // ---------- Topo ----------
-  function anelMeta() {
-    const seg = E.tempoHoje(), meta = E.dados.metaMinutos * 60;
-    const f = Math.min(1, seg / meta);
-    const r = 15, c = 2 * Math.PI * r;
-    return window.UI.svgEl(`<svg class="anel" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${r}" class="anel-fundo"/><circle cx="20" cy="20" r="${r}" class="anel-valor" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>`);
-  }
-  function renderTopo() {
-    const topo = document.getElementById('topo-stats');
-    const nv = E.nivelAtual();
-    const seq = E.sequencia();
-    const min = Math.floor(E.tempoHoje() / 60);
-    topo.innerHTML = '';
-    topo.append(
-      el('div', { class: 'stat', title: 'Dias seguidos praticando' }, icone('fogo', seq ? 'fogo-aceso' : ''), el('b', null, String(seq))),
-      el('div', { class: 'stat', title: 'Meta de hoje' }, anelMeta(), el('b', null, `${min}/${E.dados.metaMinutos}`), el('span', null, 'min')),
-      el('div', { class: 'stat nivel', title: nv.nome }, el('span', { class: 'nivel-num' }, 'Nv ' + nv.numero), el('b', null, nv.xp + ' XP'))
-    );
+  const ABAS = [['aulas', 'Aulas', 'aulas'], ['musicas', 'Músicas', 'musica'], ['ferramentas', 'Ferramentas', 'ajustes']];
+  function ir(a, s) { aba = a; sub = s || null; desenhar(); scrollTo(0, 0); }
+  function desenhar() {
+    abas.replaceChildren(...ABAS.map(([id, nome, ic]) => el('button', { class: id === aba ? 'on' : '', 'aria-current': id === aba ? 'page' : null, onclick: () => ir(id) }, icone(ic), nome)));
+    main.replaceChildren(...[].concat(!E.d.boasVindas ? boasVindas() : sub ? sub() : TELAS[aba]()).filter(Boolean)); abas.hidden = !E.d.boasVindas;
   }
 
-  // ---------- Trilha ----------
-  function renderTrilha() {
-    const c = main();
-    const nAprendidos = E.acordesAprendidos().length;
-    const foco = C.MUSICAS.find((m) => m.id === E.dados.foco) || C.MUSICAS.find((m) => !(E.dados.musicas[m.id] || {}).estrelas) || C.MUSICAS[0];
-    const faltam = E.acordesFaltando(foco);
-    const sabe = new Set(E.acordesAprendidos());
-    const proxAcorde = faltam.length ? C.LICOES.find((l) => l.tipo === 'acorde' && l.acorde === faltam[0]) : null;
-    const ondaMini = el('canvas', { class: 'onda mini', hidden: true, 'aria-hidden': 'true' });
-    c.append(el('section', { class: 'cartao-foco' },
-      el('div', { class: 'disco' + (foco.gravacao ? ' com-gravacao' : ''), 'aria-hidden': 'true' }, el('span', { class: 'disco-rotulo' }, foco.titulo.split(' ').map((p) => p[0]).join('').slice(0, 3))),
-      el('div', { class: 'rotulo' }, 'Sua música'),
-      el('h2', null, foco.titulo), el('div', { class: 'musica-artista' }, foco.artista), ondaMini,
-      el('div', { class: 'cm-acordes' }, ...foco.acordes.map((id) => el('span', { class: 'tag' + (sabe.has(id) ? ' sabe' : '') }, T.ACORDES[id].nome))),
-      el('p', null, faltam.length ? 'Falta aprender: ' + faltam.map((id) => T.ACORDES[id].nome).join(', ') + '.' : 'Você já sabe todos os acordes. Comece no ritmo Fácil, uma batida por acorde.'),
-      el('div', { class: 'linha-botoes' },
-        proxAcorde ? el('button', { class: 'bt', onclick: () => L.rodarLicao(proxAcorde) }, 'Aprender o acorde ' + T.ACORDES[proxAcorde.acorde].nome) : el('button', { class: 'bt', onclick: () => L.abrirMusica(foco) }, icone('play'), ' Tocar a música'),
-        proxAcorde ? el('button', { class: 'bt bt-secundario', onclick: () => L.abrirMusica(foco) }, 'Tocar mesmo assim') : null,
-        el('button', { class: 'bt bt-secundario', onclick: () => irPara('musicas') }, 'Trocar de música'))));
-    if (foco.gravacao && L.Gravacoes) L.Gravacoes.obter(foco.id).then((b) => { if (b && ondaMini.isConnected) { ondaMini.hidden = false; L.desenharOnda(ondaMini, b, foco.gravacao, { barras: 90 }); } });
-    if (!Object.keys(E.dados.moldes || {}).length && E.acordesAprendidos().length >= 2) {
-      c.append(el('div', { class: 'faixa' },
-        el('div', null, el('b', null, 'Ensine o app a ouvir o seu violão'), el('span', null, 'Toque cada acorde uma vez e a conferência fica ajustada ao seu violão e ao seu celular. 2 minutos.')),
-        el('div', { class: 'linha-botoes' }, el('button', { class: 'bt bt-pequeno', onclick: () => L.calibrarAcordes() }, 'Calibrar agora'))));
-    }
-    const licAtual = C.LICOES.find((l) => !E.concluida(l.id) && E.licaoDesbloqueada(l.id));
-    const unidadeAtual = licAtual ? licAtual.unidade : null;
-    c.append(el('h3', null, 'Curso passo a passo'));
-    const td = E.treinoDia(), nFeitos = td.feitos.filter(Boolean).length, ra = E.ritmoAtual();
-    c.append(el('button', { class: 'cartao-treino' + (nFeitos === 3 ? ' completo' : ''), onclick: () => L.treinoDoDia() },
-      el('div', { class: 'ct-texto' },
-        el('div', { class: 'rotulo' }, 'Treino do dia · ' + nFeitos + '/3'),
-        el('b', null, nFeitos === 3 ? 'Treino completo. Volte amanhã!' : 'Troca de acordes + mão do ritmo'),
-        el('span', null, 'Hoje: ritmo ' + C.PADROES[ra.padrao].curto + ' a ' + ra.bpm + ' bpm e a sua troca mais lenta. Uns 5 minutos.')),
-      el('div', { class: 'ct-passos' }, ...td.feitos.map((x) => el('i', { class: x ? 'feito' : '' })))));
-    if (!E.dados.nivelamento && nAprendidos < 3) {
-      c.append(el('div', { class: 'faixa' },
-        el('div', null, el('b', null, 'Já sabe alguns acordes?'), el('span', null, 'Faça o teste de nivelamento e pule o que você já toca.')),
-        el('div', { class: 'linha-botoes' },
-          el('button', { class: 'bt bt-pequeno', onclick: () => L.nivelamento() }, 'Fazer teste'),
-          el('button', { class: 'bt bt-pequeno bt-secundario', onclick: () => { E.dados.nivelamento = true; E.salvar(); atualizar(); } }, 'Agora não'))));
-    }
-    let atualMarcada = false;
-    C.UNIDADES.forEach((u, ui) => {
-      const feitas = u.licoes.filter((l) => E.concluida(l.id)).length;
-      const primeiraBloqueada = !E.licaoDesbloqueada(u.licoes[0].id);
-      const desafio = u.licoes.find((l) => l.desafio);
-      const sec = el('section', { class: 'unidade' + (feitas === u.licoes.length ? ' completa' : '') });
-      sec.append(el('header', { class: 'unidade-topo' },
-        el('div', null, el('div', { class: 'rotulo' }, `Unidade ${ui + 1} · ${feitas}/${u.licoes.length}`), el('h2', null, u.titulo), el('p', null, u.subtitulo)),
-        primeiraBloqueada && desafio ? el('button', { class: 'bt bt-pequeno bt-secundario', onclick: () => L.rodarLicao(Object.assign({}, desafio, { pularAte: true, titulo: 'Pular até: ' + u.titulo })) }, icone('pular'), ' Pular até aqui') : null));
-      const caminho = el('ol', { class: 'caminho' });
-      u.licoes.forEach((l, i) => {
-        const feita = E.concluida(l.id);
-        const livre = E.licaoDesbloqueada(l.id);
-        const atual = livre && !feita && !atualMarcada;
-        if (atual) atualMarcada = true;
-        const reg = E.licao(l.id);
-        const no = el('li', { class: 'no ' + (feita ? 'feita' : livre ? 'livre' : 'bloqueada') + (atual ? ' atual' : '') + (l.desafio ? ' desafio' : ''), style: { '--desloc': String([0, 1, 0, -1][i % 4]) } },
-          el('button', {
-            class: 'no-botao', 'aria-label': l.titulo + (livre ? '' : ' (bloqueada)'),
-            onclick: () => { if (!livre) { aviso('Complete a lição anterior para liberar esta.'); return; } L.rodarLicao(l); }
-          }, icone(livre ? ICONE_TIPO[l.tipo] : 'cadeado')),
-          el('div', { class: 'no-texto' }, el('b', null, l.titulo), el('span', null, l.resumo), feita ? estrelas(reg.estrelas) : atual ? el('span', { class: 'no-comecar' }, 'Comece aqui') : null));
-        caminho.append(no);
-      });
-      // músicas liberadas pela unidade
-      C.MUSICAS.filter((m) => desafio && m.requer.includes(desafio.id)).forEach((m) => {
-        const livre = E.musicaDesbloqueada(m);
-        const pm = E.dados.musicas[m.id] || {};
-        caminho.append(el('li', { class: 'no musica ' + (livre ? 'livre' : 'bloqueada') },
-          el('button', { class: 'no-botao', 'aria-label': 'Música ' + m.titulo, onclick: () => L.abrirMusica(m) }, icone(livre ? 'musica' : 'cadeado')),
-          el('div', { class: 'no-texto' }, el('b', null, m.titulo), el('span', null, m.artista), pm.estrelas ? estrelas(pm.estrelas) : null)));
-      });
-      const aberta = u.id === unidadeAtual;
-      caminho.hidden = !aberta;
-      const alternar = el('button', { class: 'bt bt-pequeno bt-secundario alternar', 'aria-expanded': String(aberta) }, aberta ? 'Ocultar lições' : 'Ver lições');
-      alternar.addEventListener('click', () => { caminho.hidden = !caminho.hidden; alternar.textContent = caminho.hidden ? 'Ver lições' : 'Ocultar lições'; alternar.setAttribute('aria-expanded', String(!caminho.hidden)); });
-      sec.append(alternar, caminho);
-      c.append(sec);
-    });
-    c.append(el('section', { class: 'unidade final' },
-      el('header', { class: 'unidade-topo' }, el('div', null, el('div', { class: 'rotulo' }, 'Projeto final'), el('h2', null, 'Toque uma música inteira'), el('p', null, 'Escolha uma música liberada e toque do começo ao fim. Comece no ritmo Fácil e devagar; depois suba a velocidade.'))),
-      el('button', { class: 'bt', onclick: () => irPara('musicas') }, icone('musica'), ' Ver músicas')));
-  }
-
-  // ---------- Músicas ----------
-  function renderMusicas() {
-    const c = main();
-    c.append(el('p', { class: 'intro-aba' }, 'Escolha uma música e toque por partes. Comece no ritmo Fácil, uma batida por acorde. Sem letra; se quiser cantar, abra a letra num site de cifras.'));
-    const lista = el('div', { class: 'lista-musicas' });
-    C.MUSICAS.forEach((m) => {
-      const livre = E.musicaDesbloqueada(m);
-      const pm = E.dados.musicas[m.id] || {};
-      const ids = [...new Set(m.secoes.flatMap((s) => s.compassos.split(/[|\s]+/).filter(Boolean)))];
-      const falta = E.acordesFaltando(m).map((id) => T.ACORDES[id].nome);
-      lista.append(el('button', {
-        class: 'cartao-musica',
-        onclick: () => L.abrirMusica(m)
-      },
-      el('div', { class: 'cm-topo' },
-        el('div', null, el('b', null, m.titulo), el('span', null, m.artista)),
-        estrelas(pm.estrelas || 0)),
-      el('div', { class: 'cm-acordes' }, ...ids.map((id) => el('span', { class: 'tag' }, T.ACORDES[id].nome))),
-      el('div', { class: 'cm-rodape' },
-        el('span', { class: 'dificuldade', 'aria-label': 'Dificuldade ' + m.dificuldade + ' de 3' }, ...[1, 2, 3].map((n) => el('i', { class: n <= m.dificuldade ? 'cheio' : '' }))),
-        el('span', null, livre ? (m.capo ? `capotraste ${m.capo} · ` : '') + m.bpm + ' bpm' : 'Falta aprender: ' + falta.join(', ')))));
-    });
-    c.append(lista);
-  }
-
-  // ---------- Treino ----------
-  function renderTreino() {
-    const c = main();
-    const itens = [
-      { ic: 'fogo', nome: 'Treino do dia', desc: 'Troca + ritmo, no seu nível', f: L.treinoDoDia },
-      { ic: 'setas', nome: 'Treino de ritmo', desc: 'Escolha ritmo, velocidade e acorde', f: L.ritmoLivre },
-      { ic: 'mic', nome: 'Calibrar meus acordes', desc: 'O app aprende o som do seu violão', f: L.calibrarAcordes },
-      { ic: 'afinar', nome: 'Afinador', desc: 'Afine as 6 cordas', f: L.afinadorLivre },
-      { ic: 'acorde', nome: 'Detector de acordes', desc: 'Veja o que o app está ouvindo', f: L.detectorLivre },
-      { ic: 'troca', nome: 'Troca de 1 minuto', desc: 'Escolha dois acordes e treine', f: L.trocaLivre },
-      { ic: 'relogio', nome: 'Metrônomo', desc: 'Pulso de 40 a 160 bpm', f: L.metronomoLivre },
-      { ic: 'celular', nome: 'Sincronizar', desc: 'Mede o atraso do celular', f: L.calibrarLivre },
-      { ic: 'bandeira', nome: 'Teste de nivelamento', desc: 'Marque os acordes que já sabe', f: L.nivelamento },
-      { ic: 'info', nome: 'Dicionário de acordes', desc: 'Todos os acordes do curso', f: dicionario }
-    ];
-    c.append(el('div', { class: 'grade-ferramentas' }, ...itens.map((it) => el('button', { class: 'ferramenta', onclick: () => it.f() }, icone(it.ic), el('b', null, it.nome), el('span', null, it.desc)))));
-  }
-
-  function dicionario() {
-    const palco = abrirPalco('Dicionário de acordes');
-    const aprendidos = new Set(E.acordesAprendidos());
-    const grupos = [['Básicos', L.BASICOS], ['Formatos de Wonderwall (capotraste na casa 2)', L.WW]];
-    grupos.forEach(([titulo, ids]) => {
-      palco.corpo.append(el('div', { class: 'rotulo' }, titulo), el('div', { class: 'grade-dicionario' }, ...ids.map((id) => el('button', { class: 'dic-item' + (aprendidos.has(id) ? ' aprendido' : ''), 'aria-label': 'Ouvir ' + T.ACORDES[id].nome, onclick: () => M.tocarAcorde(id, L.WW.includes(id) && E.dados.config.temCapo ? 2 : 0) },
-        el('b', null, T.ACORDES[id].nome), diagrama(id, { largura: 96 }), el('span', null, T.ACORDES[id].extenso)))));
-    });
-    palco.corpo.append(el('p', { class: 'nota' }, 'Toque num acorde para ouvir como ele soa. Os que têm borda colorida você já aprendeu.'));
-  }
-
-  // ---------- Perfil ----------
-  function renderPerfil() {
-    const c = main();
-    const nv = E.nivelAtual();
-    const d = E.dados;
-    const musicasCompletas = Object.values(d.musicas).filter((m) => m.estrelas > 0).length;
-    c.append(el('div', { class: 'cartao-nivel' },
-      el('div', { class: 'rotulo' }, 'Nível ' + nv.numero),
-      el('h2', null, nv.nome),
-      el('div', { class: 'barra-xp' }, el('div', { style: { width: (nv.fracao * 100).toFixed(1) + '%' } })),
-      el('p', null, nv.proximo ? `${nv.xp} de ${nv.proximo} XP para o próximo nível` : `${nv.xp} XP · nível máximo`)));
-    c.append(el('div', { class: 'grade-numeros' },
-      numero(E.acordesAprendidos().length, 'acordes aprendidos'),
-      numero(musicasCompletas, 'músicas completas'),
-      numero(E.sequencia(), 'dias seguidos'),
-      numero(Object.values(d.licoes).filter((l) => l.estrelas > 0).length + '/' + C.LICOES.length, 'lições feitas')));
-
-    c.append(el('h3', null, 'Conquistas'), el('div', { class: 'grade-conquistas' }, ...C.CONQUISTAS.map((cq) => el('div', { class: 'conquista' + (d.conquistas[cq.id] ? ' ganha' : '') }, icone('trofeu'), el('b', null, cq.nome), el('span', null, cq.desc)))));
-
-    // Configurações
-    const meta = el('select', { id: 'cfg-meta' }, ...[5, 10, 15, 20, 30].map((n) => el('option', { value: String(n), selected: d.metaMinutos === n }, n + ' minutos')));
-    meta.addEventListener('change', () => { d.metaMinutos = Number(meta.value); E.salvar(); atualizar(); });
-    const vol = el('input', { type: 'range', id: 'cfg-vol', min: '0', max: '100', value: String(Math.round(d.config.volumeClique * 100)) });
-    vol.addEventListener('change', () => { d.config.volumeClique = Number(vol.value) / 100; M.volumeClique = d.config.volumeClique; E.salvar(); });
-    const sens = el('input', { type: 'range', id: 'cfg-sens', min: '60', max: '160', value: String(Math.round(d.config.sensibilidade * 100)) });
-    sens.addEventListener('change', () => { d.config.sensibilidade = Number(sens.value) / 100; M.definirSensibilidade(d.config.sensibilidade); E.salvar(); });
-    const capo = el('input', { type: 'checkbox', id: 'cfg-capo', checked: d.config.temCapo });
-    capo.addEventListener('change', () => { d.config.temCapo = capo.checked; E.salvar(); });
-    const demo = el('input', { type: 'checkbox', id: 'cfg-demo', checked: d.config.demo });
-    demo.addEventListener('change', () => { d.config.demo = demo.checked; E.salvar(); aviso(demo.checked ? 'Modo demonstração ligado: um violão virtual toca nas lições.' : 'Modo demonstração desligado: o app escuta o microfone.'); });
-    const lat = d.config.latencia;
-    c.append(el('h3', null, 'Configurações'), el('div', { class: 'config' },
-      campo('cfg-meta', 'Meta diária de prática', meta),
-      campo('cfg-vol', 'Volume do metrônomo', vol),
-      campo('cfg-sens', 'Sensibilidade das batidas', sens, 'Aumente se o app não ouvir as palhetadas para cima; diminua se ouvir batidas que você não deu.'),
-      el('div', { class: 'campo' }, el('span', null, 'Atraso do celular'), el('div', { class: 'campo-valor' }, el('b', null, lat === null || lat === undefined ? 'não medido' : Math.round(lat * 1000) + ' ms'), el('button', { class: 'bt bt-pequeno bt-secundario', onclick: () => L.calibrarLivre() }, 'Medir'))),
-      el('label', { class: 'opcao', for: 'cfg-capo' }, capo, el('span', null, 'Tenho capotraste')),
-      el('label', { class: 'opcao', for: 'cfg-demo' }, demo, el('span', null, 'Modo demonstração (violão virtual, sem microfone)'))));
-
-    // Backup
-    const arquivo = el('input', { type: 'file', accept: 'application/json,.json', id: 'cfg-import', hidden: true });
-    arquivo.addEventListener('change', async () => {
-      const f = arquivo.files[0]; if (!f) return;
-      try { E.importar(await f.text()); aviso('Progresso importado.', 'ok'); atualizar(); } catch (e) { aviso(e.message, 'erro'); }
-    });
-    const confirmar = el('div', { class: 'confirmar', hidden: true },
-      el('p', null, 'Apagar todo o progresso (estrelas, XP e conquistas)? Isso não pode ser desfeito.'),
-      el('div', { class: 'linha-botoes' },
-        el('button', { class: 'bt bt-perigo', onclick: () => { E.zerar(); aviso('Progresso apagado.'); atualizar(); } }, 'Apagar tudo'),
-        el('button', { class: 'bt bt-secundario', onclick: () => { confirmar.hidden = true; } }, 'Cancelar')));
-    c.append(el('h3', null, 'Seu progresso'), el('div', { class: 'config' },
-      el('p', { class: 'nota' }, 'O progresso fica salvo neste navegador. Para levar para outro aparelho, exporte aqui e importe lá.'),
-      el('div', { class: 'linha-botoes' },
-        el('button', { class: 'bt bt-secundario', onclick: exportar }, 'Exportar progresso'),
-        el('button', { class: 'bt bt-secundario', onclick: () => arquivo.click() }, 'Importar progresso'), arquivo,
-        el('button', { class: 'bt bt-secundario', onclick: () => { confirmar.hidden = false; } }, 'Apagar progresso')),
-      confirmar));
-
-    const celular = el('div', { class: 'config', hidden: true });
-    c.append(celular);
-    preencherCelular(celular);
-    c.append(el('div', { class: 'versao' },
-      el('span', null, 'Versão ' + VERSAO),
-      el('button', { class: 'bt bt-secundario bt-pequeno', onclick: forcarAtualizacao }, 'Atualizar o app')));
-  }
-  async function forcarAtualizacao() {
-    aviso('Buscando a versão mais nova...');
-    try {
-      if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); }
-      if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
-    } catch (e) { /* segue para recarregar */ }
-    location.replace(location.pathname + '?atualizado=' + Date.now() + location.hash);
-  }
-  function numero(v, rotulo) { return el('div', { class: 'numero' }, el('b', null, String(v)), el('span', null, rotulo)); }
-  function campo(id, rotulo, controle, ajuda) {
-    return el('div', { class: 'campo' }, el('label', { for: id }, rotulo), controle, ajuda ? el('small', null, ajuda) : null);
-  }
-  function exportar() {
-    const blob = new Blob([E.exportar()], { type: 'application/json' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: 'violao-progresso-' + E.hoje() + '.json' });
-    document.body.appendChild(a); a.click(); a.remove();
-  }
-
-  async function preencherCelular(caixa) {
-    try {
-      const r = await fetch('/api/enderecos', { cache: 'no-store' });
-      if (!r.ok) return;
-      const info = await r.json();
-      const url = (info.https && info.https[0]) || null;
-      if (!url) return;
-      caixa.hidden = false;
-      caixa.before(el('h3', null, 'Abrir no celular'));
-      const qr = el('div', { class: 'qr' });
-      caixa.append(
-        el('p', { class: 'nota' }, 'Com o celular na mesma rede Wi-Fi, aponte a câmera para o código ou digite o endereço. O navegador vai avisar que o certificado não é confiável: toque em "Avançado" e depois em "Continuar". É o seu próprio computador.'),
-        qr,
-        el('div', { class: 'enderecos' }, ...info.https.map((u) => el('code', null, u))));
-      await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');
-      if (window.qrcode) {
-        const q = window.qrcode(0, 'M'); q.addData(url); q.make();
-        qr.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
-      }
-    } catch (e) { /* app aberto fora do servidor local */ }
-  }
-  function carregarScript(src) {
-    return new Promise((ok, falha) => { const s = el('script', { src }); s.onload = ok; s.onerror = falha; document.head.appendChild(s); });
-  }
-
-  // ---------- Boas-vindas ----------
   function boasVindas() {
-    const palco = abrirPalco('Bem-vindo');
-    palco.corpo.append(el('div', { class: 'boas-vindas' },
-      el('div', { class: 'bv-marca' }, 'Violão de Bolso'),
-      el('h2', null, 'Aprenda tocando, com o app escutando você.'),
-      el('p', null, 'Cada lição usa o microfone para conferir se o acorde soou certo e se a batida caiu no tempo. Você ganha estrelas, XP e libera músicas até tocar uma inteira.'),
-      el('div', { class: 'rotulo' }, 'Você já toca violão?'),
-      el('div', { class: 'linha-botoes coluna' },
-        el('button', { class: 'bt', onclick: () => { E.dados.boasVindas = true; E.dados.nivelamento = true; E.salvar(); palco.fechar(); atualizar(); } }, 'Nunca toquei: começar do zero'),
-        el('button', { class: 'bt bt-secundario', onclick: () => { E.dados.boasVindas = true; E.salvar(); L.nivelamento(); } }, 'Sei alguns acordes: fazer o teste de nivelamento')),
-      el('p', { class: 'nota' }, 'Dica: deixe o celular a uns 50 cm do violão, num lugar silencioso.')));
+    const comecar = (i) => { E.d.boasVindas = true; E.d.inicio = i; E.salvar(); desenhar(); };
+    return [el('section', { class: 'boas' }, el('h1', null, 'Violão de Bolso'), el('p', { class: 'guia' }, 'Você toca, o app escuta e responde. Cada aula termina numa música.'),
+      el('div', { class: 'boas-fig' }, window.Figuras.posicao()),
+      el('p', null, 'Não precisa de fone. O app desconta o som dele mesmo e escuta só o violão.'),
+      el('div', { class: 'pilha' }, el('button', { class: 'bt', onclick: () => comecar('a1') }, 'Começar pelas melodias'), el('button', { class: 'bt leve', onclick: () => comecar('a7') }, 'Já faço alguns acordes'))),
+    el('p', { class: 'miudo' }, 'Recomendo as melodias mesmo para quem já faz acordes: em minutos sai algo que todo mundo reconhece. Todas as aulas ficam abertas, dá para pular quando quiser.')];
   }
 
-  // ---------- Navegação ----------
-  function irPara(id) { if (location.hash !== '#' + id) location.hash = id; else atualizar(); }
-  function lerHash() {
-    const h = (location.hash || '').replace('#', '');
-    aba = ABAS.some((a) => a.id === h) ? h : 'trilha';
-  }
-  function renderNav() {
-    const nav = document.getElementById('abas');
-    nav.innerHTML = '';
-    ABAS.forEach((a) => nav.append(el('a', { href: '#' + a.id, class: 'aba' + (a.id === aba ? ' ativa' : ''), 'aria-current': a.id === aba ? 'page' : null }, icone(a.ic), el('span', null, a.nome))));
-  }
-  function atualizar() {
-    const c = main();
-    const rolagem = window.scrollY;
-    c.innerHTML = '';
-    renderTopo();
-    renderNav();
-    document.getElementById('titulo-aba').textContent = ABAS.find((a) => a.id === aba).nome;
-    ({ trilha: renderTrilha, musicas: renderMusicas, treino: renderTreino, perfil: renderPerfil })[aba]();
-    window.scrollTo(0, rolagem);
-  }
-  window.addEventListener('hashchange', () => {
-    const trocar = () => { lerHash(); window.scrollTo(0, 0); atualizar(); };
-    if (document.startViewTransition && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) document.startViewTransition(trocar);
-    else trocar();
-  });
-  E.aoMudar(() => { if (!window.UI.palco) renderTopo(); });
-
-  function iniciar() {
-    lerHash();
-    // o modo demonstração vale só para a visita atual: nunca fica preso
-    const querDemo = new URLSearchParams(location.search).get('demo') === '1';
-    if (E.dados.config.demo !== querDemo) { E.dados.config.demo = querDemo; E.salvar(); }
-    atualizar();
-    const fora = E.moldesDescartados;
-    if (fora.length) aviso('A calibração de ' + fora.map((id) => T.ACORDES[id] ? T.ACORDES[id].nome : id).join(', ') + ' estava errada e foi apagada. Calibre de novo em Treino.', 'erro');
-    if (!E.dados.boasVindas) boasVindas();
-    if ('serviceWorker' in navigator && window.isSecureContext) {
-      // procura versão nova sempre que o app abre ou volta para a tela; quando chega, recarrega uma vez
-      let recarregou = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (recarregou) return; recarregou = true; location.reload(); });
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
-        reg.update().catch(() => {});
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
-      }).catch(() => {});
+  const TELAS = {
+    aulas() {
+      const p = E.proxima(), feitas = A.AULAS.filter((a) => E.aula(a.id).feita).length, dias = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], and = p ? E.aula(p.id).passo : 0;
+      return [
+        el('div', { class: 'semana' }, el('div', { class: 'dias' }, E.semana().map((d, i) => el('span', { class: (d.feito ? 'feito ' : '') + (d.hoje ? 'hoje' : '') }, dias[i]))), el('span', { class: 'miudo' }, E.minutosHoje() ? `${E.minutosHoje()} min hoje` : 'Dez minutos já contam')),
+        p ? el('button', { class: 'destaque', onclick: () => L.fazerAula(p.id) }, el('span', { class: 'olho' }, and ? 'Continuar' : feitas ? 'Próxima aula' : 'Sua primeira aula'), el('b', null, p.titulo), el('span', null, p.resumo),
+          and ? el('span', { class: 'trilho' }, el('i', { style: { width: 100 * and / p.passos.length + '%' } })) : null, el('span', { class: 'play' }, icone('play')))
+          : el('div', { class: 'destaque fim' }, el('b', null, 'Você terminou o caminho'), el('span', null, 'Agora é com as suas músicas, na aba Músicas.')),
+        ...A.FASES.map((f) => el('section', { class: 'fase' }, el('h2', null, f.nome), el('p', { class: 'guia' }, f.texto), el('ol', { class: 'lista' }, A.AULAS.filter((a) => a.fase === f.id).map((a) => { const e = E.aula(a.id), n = A.AULAS.indexOf(a) + 1; return linhaAula(n, a, e, a === p); }))))];
+    },
+    musicas() {
+      const curso = Object.entries(M.MUSICAS).filter(([id]) => A.AULAS.some((a) => a.passos.some((p) => p.t === 'show' && p.musica === id) && E.aula(a.id).feita));
+      return [
+        el('section', { class: 'fase' }, el('h2', null, 'Suas músicas'), el('p', { class: 'guia' }, 'Com a gravação original. O app aprende onde cada acorde troca e monta as aulas.'),
+          el('ol', { class: 'lista' }, W.todas().map((m) => { const as = W.aulas(m.id), f = as.filter((a) => E.aula(a.id).feita).length; return el('li', null, el('button', { class: 'item', onclick: () => ir('musicas', () => paginaMusica(m.id)) }, el('span', { class: 'it-ac' }, m.acordes.slice(0, 3).map((a) => el('i', null, nomeAc(a)))), el('span', { class: 'it-t' }, el('b', null, m.titulo), el('small', null, m.autor + (f ? ` · ${f} de ${as.length} aulas` : ''))), icone('seta'))); })),
+          el('button', { class: 'bt leve largo', onclick: () => ir('musicas', novaMusica) }, 'Adicionar outra música')),
+        el('section', { class: 'fase' }, el('h2', null, 'Do caminho'), curso.length ? el('ol', { class: 'lista' }, curso.map(([id, m]) => { const mod = (x) => A.AULAS.some((a) => E.aula(a.id).feita && a.passos.some((p) => p.t === 'show' && p.musica === id && !!p.ritmo === (x === 'acordes'))); return el('li', { class: 'duplo' }, el('span', { class: 'it-t' }, el('b', null, m.titulo), el('small', null, m.autor)), mod('melodia') ? el('button', { class: 'bt mini leve', onclick: () => L.tocarMusica(id, 'melodia') }, m.dedilha ? 'Dedilhado' : 'Melodia') : null, mod('acordes') ? el('button', { class: 'bt mini leve', onclick: () => L.tocarMusica(id, 'acordes') }, 'Acordes') : null); })) : el('p', { class: 'guia' }, 'As músicas das aulas que você terminar aparecem aqui, para tocar quando quiser.'))];
+    },
+    ferramentas() {
+      const tr = Object.entries(E.d.trocas).map(([k, v]) => ({ k: k.split('-'), m: v.slice(-6).reduce((a, b) => a + b, 0) / Math.min(6, v.length) })).sort((a, b) => b.m - a.m).slice(0, 5);
+      const item = (ic, t, d, f) => el('li', null, el('button', { class: 'item', onclick: f }, el('span', { class: 'it-ic' }, icone(ic)), el('span', { class: 'it-t' }, el('b', null, t), el('small', null, d)), icone('seta')));
+      return [
+        el('section', { class: 'fase' }, el('h2', null, 'Ferramentas'), el('ol', { class: 'lista' }, item('afinar', 'Afinador', 'Afine antes de tocar', () => L.afinar()), item('mic', 'O que o app está ouvindo', 'Toque uma nota e veja a resposta', () => testar()), item('aulas', 'Acordes', 'Desenho e som de cada um', () => ir('ferramentas', dicionario)))),
+        el('section', { class: 'fase' }, el('h2', null, 'Suas trocas'), tr.length ? [el('p', { class: 'guia' }, 'Tempo médio de cada troca, da mais lenta para a mais rápida.'), el('ol', { class: 'lista' }, tr.map((t) => el('li', null, el('button', { class: 'item', onclick: () => L.treinarTroca(t.k[0], t.k[1]) }, el('span', { class: 'it-t' }, el('b', null, t.k.map(nomeAc).join(' e ')), el('span', { class: 'medida' }, el('i', { style: { width: Math.min(100, t.m / 4 * 100) + '%' } }))), el('span', { class: 'it-n' }, t.m.toFixed(1).replace('.', ',') + ' s')))))] : el('p', { class: 'guia' }, 'Depois da primeira troca de acordes, seus tempos aparecem aqui.')),
+        ajustes()];
     }
+  };
+  function linhaAula(n, a, e, atual) { return el('li', null, el('button', { class: 'item' + (atual ? ' atual' : ''), onclick: () => L.fazerAula(a.id) }, el('span', { class: 'it-num' + (e.feita ? ' ok' : '') }, e.feita ? icone('check') : n), el('span', { class: 'it-t' }, el('b', null, a.titulo), el('small', null, a.resumo)), e.feita ? estrelas(e.estrelas) : icone('seta'))); }
+  const voltar = (t) => el('button', { class: 'voltar', onclick: () => ir(aba) }, icone('seta'), t);
+
+  // ---------- uma música do aluno ----------
+  function paginaMusica(id) {
+    const m = W.achar(id), g = W.linha(m), as = W.aulas(id), pr = as.find((a) => !E.aula(a.id).feita), est = el('p', { class: 'miudo' }, 'Procurando a gravação neste aparelho...');
+    const arq = el('input', { type: 'file', accept: 'audio/*,.mp3,.m4a', hidden: true, 'aria-label': 'Arquivo de áudio' }), bt = el('button', { class: 'bt leve largo', onclick: () => arq.click() }, 'Escolher a gravação'), cx = el('div', { class: 'cartao' }, el('b', null, 'Gravação original'), est, bt, arq); let tem = false;
+    const lista = el('ol', { class: 'lista' }); const pintar = () => lista.replaceChildren(...as.map((a, i) => { const e = E.aula(a.id); return el('li', null, el('button', { class: 'item' + (a === pr ? ' atual' : ''), onclick: () => { if (a.grav && !(tem && W.linha(m))) { aviso('Esta aula precisa da gravação. Escolha o arquivo acima.'); cx.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } L.fazerAula(a.id); } }, el('span', { class: 'it-num' + (e.feita ? ' ok' : '') }, e.feita ? icone('check') : i + 1), el('span', { class: 'it-t' }, el('b', null, a.titulo), el('small', null, a.resumo)), e.feita ? estrelas(e.estrelas) : icone('seta'))); }));
+    const pronto = async (b, novo) => {
+      if (!W.linha(m) || (novo && !m.linha)) { est.textContent = 'Ouvindo a música para achar cada troca de acorde...'; bt.hidden = true; try { const r = await W.analisar(id, b, (p) => { est.textContent = `Ouvindo a música... ${Math.round(p * 100)}%`; }); if (r && r.confianca < 0.62) aviso('A música tem trechos que não combinam com estes acordes. Alguns pontos podem sair errados.'); } catch (e) { est.textContent = 'Não consegui ler este arquivo. Tente MP3 ou M4A.'; bt.hidden = false; return; } ir('musicas', () => paginaMusica(id)); return; }
+      tem = true; est.textContent = 'Pronta neste aparelho. Ela não é enviada para lugar nenhum.'; bt.textContent = 'Trocar o arquivo'; bt.hidden = false; pintar();
+    };
+    arq.addEventListener('change', async () => { const f = arq.files[0]; if (!f) return; try { await W.Arquivos.gravar(id, f); } catch (e) { aviso('Sem espaço para guardar o arquivo. Ele vale só para agora.'); } pronto(f, true); });
+    W.Arquivos.obter(id).then((b) => { if (b) pronto(b); else est.textContent = 'Escolha o arquivo de áudio desta música (MP3 ou M4A). Ele fica só neste aparelho.'; }); pintar();
+    const capo = g && g.capo ? el('label', { class: 'chave' }, el('input', { type: 'checkbox', checked: !!E.d.config.capo, onchange: (e) => { E.d.config.capo = e.target.checked; E.salvar(); ir('musicas', () => paginaMusica(id)); } }), el('span', null, el('b', null, 'Tenho capotraste'), el('small', null, E.d.config.capo ? `Use na casa ${g.capo}.` : `A gravação pede capotraste na casa ${g.capo}. Sem ele, eu desço o tom da música, que fica um pouco mais lenta.`))) : null;
+    return [voltar('Músicas'), el('div', { class: 'cab' }, el('h1', null, m.titulo), el('p', { class: 'guia' }, m.autor), el('div', { class: 'chips' }, m.acordes.map((a) => el('span', null, nomeAc(a))))), cx, capo, lista,
+      m.propria ? el('button', { class: 'bt leve largo', onclick: async () => { delete E.d.outras[id]; delete E.d.analises[id]; E.salvar(); W.Arquivos.gravar(id, null).catch(() => {}); ir('musicas'); } }, 'Remover esta música') : null];
+  }
+  function novaMusica() {
+    const tit = el('input', { type: 'text', id: 'nm-t', autocomplete: 'off', maxlength: 60 }), aut = el('input', { type: 'text', id: 'nm-a', autocomplete: 'off', maxlength: 60 }), sel = new Set(), arq = el('input', { type: 'file', id: 'nm-f', accept: 'audio/*,.mp3,.m4a' });
+    const ids = ['C', 'D', 'E', 'Em', 'Fmaj7', 'G', 'A', 'Am', 'Am7', 'Bm7', 'Dm', 'Dsus2', 'Cadd9'], chips = el('div', { class: 'chips toque' }, ids.map((a) => el('button', { type: 'button', 'aria-pressed': 'false', onclick: (e) => { const on = !sel.delete(a); if (on) sel.add(a); e.currentTarget.setAttribute('aria-pressed', on); } }, nomeAc(a))));
+    const est = el('p', { class: 'miudo', role: 'status' }), bt = el('button', { class: 'bt largo', onclick: async () => {
+      if (!tit.value.trim() || sel.size < 2 || !arq.files[0]) { est.textContent = 'Preciso do nome, de pelo menos dois acordes e do arquivo.'; return; } bt.disabled = true;
+      const id = 'm' + Date.now().toString(36), m = { id, titulo: tit.value.trim(), autor: aut.value.trim() || 'sua música', acordes: ids.filter((a) => sel.has(a)), propria: true };
+      try { const r = await window.Analise.analisarBlob(arq.files[0], m, (p) => { est.textContent = `Ouvindo a música... ${Math.round(p * 100)}%`; }); m.bpm = Math.round(60 / r.batida); m.ritmo = 'dbc'; m.volta = r.acordes.filter((a) => a[1]).slice(0, 6).map((a) => a[1]).join(' '); m.acordes = m.acordes.filter((a) => r.acordes.some((x) => x[1] === a)); if (m.acordes.length < 2) throw new Error('poucos'); (E.d.outras = E.d.outras || {})[id] = m; E.d.analises[id] = r; E.salvar(); await W.Arquivos.gravar(id, arq.files[0]); ir('musicas', () => paginaMusica(id)); } catch (e) { est.textContent = e.message === 'poucos' ? 'Não encontrei esses acordes na gravação. Confira a cifra.' : 'Não consegui ler este arquivo. Tente MP3 ou M4A.'; bt.disabled = false; }
+    } }, 'Montar as aulas');
+    const campo = (r, c) => el('div', { class: 'campo' }, el('label', { for: c.id }, r), c);
+    return [voltar('Músicas'), el('div', { class: 'cab' }, el('h1', null, 'Outra música'), el('p', { class: 'guia' }, 'Procure a cifra na internet e marque os acordes. Com o arquivo de áudio, o app acha sozinho onde cada um entra.')), campo('Nome da música', tit), campo('Artista', aut), el('div', { class: 'campo' }, el('span', null, 'Acordes da cifra'), chips), campo('Arquivo de áudio', arq), bt, est];
   }
 
-  window.App = { atualizar, irPara };
-  iniciar();
+  // ---------- ferramentas ----------
+  function dicionario() {
+    const b = new window.Braco(), dica = el('p', { class: 'guia' }), nm = el('h1'), ids = ['Em', 'G', 'D', 'C', 'Am', 'E', 'A', 'Dm', 'Fmaj7', 'Am7', 'Bm7', 'Dsus2', 'D69', 'G1', 'Em7', 'Gww', 'Dsus4', 'A7sus4', 'Cadd9']; let at = 'Em';
+    const chips = el('div', { class: 'chips toque' }), ver = (id) => { at = id; b.acorde(id); nm.textContent = nomeAc(id); dica.textContent = T.ACORDES[id].extenso + '. ' + T.ACORDES[id].dica; [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', ids[i] === id)); };
+    chips.append(...ids.map((id) => el('button', { onclick: () => ver(id) }, id === 'G1' ? 'G fácil' : id === 'Gww' ? 'G âncora' : nomeAc(id)))); ver(at);
+    return [voltar('Ferramentas'), el('div', { class: 'cab' }, nm), el('div', { class: 'cartao' }, b.el), dica, el('button', { class: 'bt largo', onclick: async () => { try { await S.preparar(); S.acorde(at, S.agora() + 0.03, 0.6, S.mestre); } catch (e) { aviso(e.message); } } }, icone('som'), 'Ouvir'), chips];
+  }
+  const testar = () => L.abrir('O que o app está ouvindo', async (s) => {
+    const nota = el('div', { class: 'au-grande' }, '–'), nv = el('i'), hist = el('p', { class: 'au-lembre' }, ''); s.cena({ titulo: 'Toque uma corda', texto: 'Mostro a nota que entendi e a força do som que chega.', braco: true, meio: el('div', { class: 'au-nota' }, nota, el('div', { class: 'nivel' }, nv), hist) }); let v = [], n = 0;
+    s.ouvir((q) => { nv.style.width = Math.max(0, Math.min(100, q.somDb * 2.4)) + '%'; if (q.ataque) { v = []; n++; hist.textContent = `${n} ${n > 1 ? 'batidas ouvidas' : 'batida ouvida'}`; } if (q.conf > 0.85 && q.temSom) { v.push(Math.round(T.midiDeFreq(q.f0))); if (v.length === 5) { const m = [...v].sort((a, b) => a - b)[2], l = Object.keys(M.LUGAR).find((k) => M.midiDe(k) === m); nota.textContent = M.solfejoMidi(m); if (l) { const [corda, casa, dedo] = M.LUGAR[l]; s.braco.nota({ corda, casa, dedo }); s.braco.vibrar(corda); } } } });
+    await s.escolher([{ texto: 'Fechar', forte: true, v: 1 }]);
+  });
+  function ajustes() {
+    const cx = el('section', { class: 'fase' }, el('h2', null, 'Seu progresso')), arq = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'aria-label': 'Arquivo de progresso' });
+    const baixar = (blob, nome) => { const a = el('a', { href: URL.createObjectURL(blob), download: nome }); document.body.append(a); a.click(); a.remove(); };
+    arq.addEventListener('change', async () => { try { E.importar(await arq.files[0].text()); aviso('Progresso carregado.'); ir('aulas'); } catch (e) { aviso('Este arquivo não é um progresso do app.'); } }); const sons = el('div');
+    window.Diario.listar().then((l) => { if (!l.length) return; sons.append(el('div', { class: 'cartao' }, el('b', null, `${l.length} ${l.length > 1 ? 'sons que eu não entendi' : 'som que eu não entendi'}`), el('p', { class: 'miudo' }, 'Guardados quando você tocou em "Toquei certo". Com eles dá para corrigir a escuta para o seu violão.'), el('div', { class: 'linha-bt' }, el('button', { class: 'bt mini', onclick: async () => { const fs = window.Diario.arquivos(l); try { if (navigator.canShare && navigator.canShare({ files: fs })) await navigator.share({ files: fs }); else fs.forEach((f) => baixar(f, f.name)); } catch (e) { if (e.name !== 'AbortError') aviso('Não consegui compartilhar.'); } } }, 'Enviar'), el('button', { class: 'bt mini leve', onclick: async () => { await window.Diario.limpar(); desenhar(); } }, 'Apagar')))); });
+    let certeza = false; const zerar = el('button', { class: 'bt mini leve', onclick: () => { if (!certeza) { certeza = true; zerar.textContent = 'Apagar mesmo?'; setTimeout(() => { certeza = false; zerar.textContent = 'Recomeçar do zero'; }, 4000); return; } E.zerar(); ir('aulas'); } }, 'Recomeçar do zero');
+    cx.append(sons, el('div', { class: 'linha-bt' }, el('button', { class: 'bt mini leve', onclick: () => baixar(new Blob([E.exportar()], { type: 'application/json' }), 'violao-progresso.json') }, 'Salvar cópia'), el('button', { class: 'bt mini leve', onclick: () => arq.click() }, 'Carregar cópia'), zerar, arq),
+      el('p', { class: 'miudo' }, `Versão ${VERSAO}. Sons de violão: GuitarSet (Xi, Bittner, Pauwels, Ye e Bello, 2018), licença CC BY 4.0, recortados.`), el('button', { class: 'bt mini leve', onclick: atualizar }, 'Atualizar o app')); return cx;
+  }
+  async function atualizar() { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) { /* recarrega assim mesmo */ } location.reload(); }
+
+  window.App = { desenhar, ir, VERSAO };
+  desenhar();
+
+  if ('serviceWorker' in navigator && window.isSecureContext && !window.__micFalso) {
+    const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha || recarregou || document.querySelector('.aula')) return; recarregou = true; location.reload(); });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
+  }
 })();

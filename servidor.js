@@ -19,6 +19,7 @@ const CHAVE = path.join(PASTA_CERT, 'chave.pem');
 const CERT = path.join(PASTA_CERT, 'certificado.pem');
 
 const TIPOS = {
+  '.mp3': 'audio/mpeg',
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8'
@@ -80,6 +81,11 @@ function responder(req, res, protocolo) {
     const arq = path.join(pasta, achado);
     res.writeHead(200, { 'Content-Type': tipos[path.extname(achado).toLowerCase()], 'Content-Length': fs.statSync(arq).size, 'Cache-Control': 'no-store' });
     fs.createReadStream(arq).pipe(res);
+    return;
+  }
+  if (url.pathname === '/testes/aluno-virtual.js') { // só no PC, para testar as aulas sem violão
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    fs.createReadStream(path.join(__dirname, 'testes', 'aluno-virtual.js')).pipe(res);
     return;
   }
   let caminho = decodeURIComponent(url.pathname);
