@@ -14,7 +14,7 @@
   class Ritmista {
     constructor(o) {
       this.de = o.de || 0; this.ate = o.ate || o.slots.length; this.alvo = o.alvo; this.piso = 40; this.bpm = Math.max(this.piso, Math.min(o.bpm, o.alvo));
-      this.pedir = o.pedir || 3; this.max = o.max || 36; this.isolar = !!o.isolar; this.doApp = o.doApp || []; this.toques = []; for (let k = this.de; k < this.ate; k++) if (o.slots[k] !== '.') this.toques.push(k);
+      this.pedir = o.pedir || 3; this.max = o.max || 36; this.isolar = !!o.isolar; this.doApp = o.doApp || []; this.comAcorde = !!o.comAcorde; this.toques = []; for (let k = this.de; k < this.ate; k++) if (o.slots[k] !== '.') this.toques.push(k);
       this.n = 0; this.seq = 0; this.ruins = 0; this.mudas = 0; this.hist = []; this.provado = 0;
     }
     // uma perda solta num ritmo cheio pode ser falha da escuta, não do aluno
@@ -27,7 +27,7 @@
       if (!v.ac && this.toques.every((k) => faltou.includes(k) || this.doApp.includes(k))) { this.seq = 0; if (++this.mudas >= 3) return Object.assign(base, { acao: 'surdo' }); return Object.assign(base, { frase: 'Não ouvi. Toque um pouco mais forte.' }); }
       this.mudas = 0;
       const falhas = (k) => h4.filter((x) => x.erros[k] === undefined).length, cronica = h4.length >= 3 ? this.toques.filter((k) => falhas(k) >= 3).sort((a, b) => falhas(b) - falhas(a))[0] : undefined;
-      const boa = base.boa = faltou.length <= this.tolera && cronica === undefined;
+      const semAc = this.comAcorde && !v.ac, boa = base.boa = faltou.length <= this.tolera && cronica === undefined && !semAc; // no treino de troca, batida certa com acorde errado não acelera
       if (cronica !== undefined && this.isolar && falhas(cronica) === 4) return Object.assign(base, { acao: 'isolar', slot: cronica });
       if (boa) { this.seq++; this.ruins = 0; } else { this.seq = Math.max(0, this.seq - 1); this.ruins++; }
       if (this.seq >= this.pedir) {
@@ -35,10 +35,11 @@
         this.bpm = Math.min(this.alvo, this.bpm + Math.max(4, Math.round(this.bpm * 0.1))); this.seq = 0; return Object.assign(base, { acao: 'acelera', frase: 'Muito bem. Acelerei um pouquinho.' });
       }
       if (this.n >= this.max) return Object.assign(base, { acao: 'cansou' });
-      if (this.ruins >= 2 && this.bpm > this.piso) { this.bpm = Math.max(this.piso, this.bpm * 0.9); this.ruins = 0; this.seq = 0; return Object.assign(base, { acao: 'freia', frase: 'Diminuí um pouco. Siga a mão da tela.' }); }
+      if (this.ruins >= 2 && this.bpm > this.piso) { this.bpm = Math.max(this.piso, this.bpm * 0.9); this.ruins = 0; this.seq = 0; return Object.assign(base, { acao: 'freia', frase: semAc ? 'Diminuí um pouco, para dar tempo da troca.' : 'Diminuí um pouco. Siga a mão da tela.' }); }
       const at = h4.flatMap((x) => Object.values(x.erros)), m = at.length >= 6 ? mediana(at) : 0;
       if (cronica !== undefined) base.frase = `Não estou ouvindo ${nomeSlot(cronica)}. Toque essa um pouco mais forte.`;
       else if (h4.length >= 3 && h4.filter((x) => x.ar > 0).length >= 3) base.frase = 'Na seta tracejada a mão passa sem encostar nas cordas.';
+      else if (semAc && faltou.length <= this.tolera) base.frase = `O ${v.nome} não soou a tempo.`;
       else if (!boa) base.frase = `Faltou ${nomeSlot(faltou[0])}.`;
       else if (m < -0.065) base.frase = 'Você está chegando um pouco antes. Espere o tique.'; else if (m > 0.065) base.frase = 'Você está chegando um pouco depois. Deixe a mão cair com o tique.';
       else base.frase = this.seq === 1 ? 'Isso!' : 'De novo, igualzinho.';
@@ -101,10 +102,15 @@
     marca(k, e) { const c = this.cs[k]; if (c) { c.classList.remove('ok', 'nao'); if (e) c.classList.add(e); } }
     limpar() { this.cs.forEach((c) => c.classList.remove('ok', 'nao')); }
   }
+  // os acordes da sequência, com o da vez aceso
+  class Faixa {
+    constructor(acs) { this.bs = acs.map((id) => el('b', null, T.ACORDES[id].nome)); this.el = el('div', { class: 'sq-faixa' + (acs.length > 4 ? ' dupla' : '') }, this.bs); }
+    aqui(i) { this.bs.forEach((b, k) => { b.className = k === i ? 'on' : k === (i + 1) % this.bs.length ? 'prox' : ''; }); }
+  }
   function montar(s, o) {
-    const sl = A.RITMOS[o.ritmo].slots[4], mao = new Mao(), grade = new Grade(sl, o.de, o.ate), info = el('div', { class: 'bt-info' }), cont = el('div', { class: 'bt-conta' });
-    s.cena({ titulo: o.titulo, texto: o.texto, braco: !!o.acordes, meio: el('div', { class: 'bat' + (o.acordes ? ' com-braco' : '') }, el('div', { class: 'bat-palco' }, mao.el, cont), el('div', { class: 'bat-pe' }, grade.el, info)) });
-    const len = o.ate - o.de, letra = (fase) => sl[o.de + ((Math.round(fase * 2) % len) + len) % len]; return { sl, mao, grade, info, cont, len, toca: (fase) => letra(fase) !== '.' };
+    const sl = A.RITMOS[o.ritmo].slots[4], mao = new Mao(), grade = new Grade(sl, o.de, o.ate), info = el('div', { class: 'bt-info' }), cont = el('div', { class: 'bt-conta' }), faixa = o.faixa ? new Faixa(o.acordes) : null;
+    s.cena({ titulo: o.titulo, texto: o.texto, braco: !!o.acordes, meio: el('div', { class: 'bat' + (o.acordes ? ' com-braco' : '') }, el('div', { class: 'bat-palco' + (faixa ? ' com-faixa' : '') }, faixa ? faixa.el : mao.el, cont), el('div', { class: 'bat-pe' }, grade.el, info)) });
+    const len = o.ate - o.de, letra = (fase) => sl[o.de + ((Math.round(fase * 2) % len) + len) % len]; return { sl, mao, faixa, grade, info, cont, len, toca: (fase) => letra(fase) !== '.' };
   }
   const pontos = (n, tot) => el('div', { class: 'au-pontos' }, Array.from({ length: tot }, (_, i) => el('i', { class: i < n ? 'on' : '' })));
   const PULOU = 'pulou';
@@ -118,6 +124,10 @@
   }
   // tique no número, tique fraco no "e"; bater(t, slot, destino) soa nas batidas do ritmo
   function sons(sl, de, ate, bater) { const r = []; for (let k = de; k < ate; k++) { const b = (k - de) / 2; r.push([b, (t, bt, g) => S.tique(t, k === 0, g, k % 2 ? 0.1 : 0)]); if (bater && sl[k] !== '.') r.push([b, (t, bt, g) => bater(t, k, g)]); } return r; }
+
+  // baixo e bumbo do compasso de um acorde
+  const raizDe = (id) => { const n = T.NOMES_NOTAS.indexOf(/^([A-G]#?)/.exec(T.ACORDES[id].nome)[1]); return 36 + n > 45 ? 24 + n : 36 + n; };
+  function baixos(id, tempos) { const m = raizDe(id), r = [[0, (t, bt, g) => { S.baixo(m, t, bt * 1.6, 0.5, g); S.bumbo(t, 0.35, g); }]]; if (tempos > 2) r.push([2, (t, bt, g) => { S.baixo(m + 7 > 47 ? m - 5 : m + 7, t, bt * 1.6, 0.42, g); S.bumbo(t, 0.26, g); }]); return r; }
 
   // 2. sem relógio: a mão para antes de cada batida e espera
   async function noSeuTempo(s, p) {
@@ -139,41 +149,42 @@
     vez(); const r = await s.seguir(fim); await s.seguir(espera(r === PULOU ? 0 : 450)); return Object.assign(tempoProprio(ts), { pulou: r === PULOU });
   }
 
-  // 3. com o pulso: o laço não para; a velocidade é que se ajusta
+  /* 3. com o pulso: o laço não para; a velocidade é que se ajusta.
+   * demo: voltas que o app toca antes do aluno; faixa: mostra os acordes no lugar da mão; livre: velocidade nos botões - e + */
   async function comPulso(s, p) {
-    const o = montar(s, p), r = new Ritmista(Object.assign({ slots: o.sl, doApp: p.acordes ? [0, 4] : [] }, p)), tempos = o.len / 2, ini = r.bpm; let cont = Math.max(2, tempos); while (cont * 60 / r.bpm < 2.1) cont += Math.max(2, tempos);
-    const acs = p.acordes, por = p.porAcorde || 2, acDe = (i) => acs[Math.floor(i / por) % acs.length], raizDe = (id) => { const n = T.NOMES_NOTAS.indexOf(/^([A-G]#?)/.exec(T.ACORDES[id].nome)[1]); return 36 + n > 45 ? 24 + n : 36 + n; };
-    const voltas = [], V = (i) => voltas[i] || (voltas[i] = { erros: {}, ar: 0, ac: false }); let fechada = 0, limpo = -1, visto = 0, acAt = null, resolve, prox = null, bpmTela = 0, semAc = 0;
-    if (acs) { s.sub.textContent = ''; const b = el('b'); prox = b; s.sub.append(acs.length > 1 ? 'Trocou tarde? A mão continua. Depois: ' : 'Segure o acorde e deixe a mão balançar.', acs.length > 1 ? b : ''); }
-    const num = el('b'), barra = el('i'), dots = el('div'); o.info.replaceChildren(el('div', { class: 'bt-vel' }, num, el('span', { class: 'medida' }, barra), el('small', null, Math.round(p.alvo))), dots);
+    const o = montar(s, p), r = new Ritmista(Object.assign({ slots: o.sl, doApp: p.acordes ? [0, 4] : [] }, p)), tempos = o.len / 2, ini = r.bpm, demo = p.demo || 0; let cont = Math.max(2, tempos); while (cont * 60 / r.bpm < 2.1) cont += Math.max(2, tempos);
+    const acs = p.acordes, por = p.porAcorde || 2, acDe = (i) => acs[Math.floor(i / por) % acs.length];
+    const voltas = [], V = (i) => voltas[i] || (voltas[i] = { erros: {}, ar: 0, ac: false }); let fechada = demo, limpo = demo * o.len - 1, visto = demo * o.len, acAt = null, resolve, prox = null, bpmTela = 0, semAc = 0;
+    if (p.faixa) s.dizer('Não pare a mão', 'Trocou tarde? Entre na próxima batida.'); else if (acs) { s.sub.textContent = ''; const b = el('b'); prox = b; s.sub.append(acs.length > 1 ? 'Trocou tarde? A mão continua. Depois: ' : 'Segure o acorde e deixe a mão balançar.', acs.length > 1 ? b : ''); }
+    const num = el('b'), barra = el('i'), dots = el('div'), mm = (t, nome, f) => (p.livre ? el('button', { class: 'bt-mm', 'aria-label': nome, onclick: () => { r.bpm = Math.max(r.piso, Math.min(p.alvo, r.bpm * f)); r.seq = 0; painel(); } }, t) : null); o.info.replaceChildren(el('div', { class: 'bt-vel' }, mm('−', 'Mais devagar', 0.9), num, mm('+', 'Mais rápido', 1.1), el('span', { class: 'medida' }, barra), el('small', null, Math.round(p.alvo))), dots);
     const painel = () => { if (bpmTela !== r.bpm) { bpmTela = r.bpm; num.textContent = Math.round(r.bpm); barra.style.width = Math.max(6, Math.min(100, 100 * (r.bpm - 36) / (p.alvo - 36))) + '%'; } dots.replaceChildren(pontos(r.seq, r.pedir)); }; painel();
-    const at = S.laco({ bpm: r.bpm, tempos, contagem: cont, aluno: { sl: o.sl, de: p.de, ate: p.ate, acorde: acs ? acDe : null }, volta: (i) => {
-      const x = sons(o.sl, p.de, p.ate); if (acs) { const m = raizDe(acDe(i)); x.push([0, (t, bt, g) => { S.baixo(m, t, bt * 1.6, 0.5, g); S.bumbo(t, 0.35, g); }]); if (tempos > 2) x.push([2, (t, bt, g) => { S.baixo(m + 7 > 47 ? m - 5 : m + 7, t, bt * 1.6, 0.42, g); S.bumbo(t, 0.26, g); }]); }
+    const at = S.laco({ bpm: r.bpm, tempos, contagem: cont, aluno: { desde: demo, sl: o.sl, de: p.de, ate: p.ate, acorde: acs ? acDe : null }, volta: (i) => {
+      const x = sons(o.sl, p.de, p.ate, i < demo ? (t, k, g) => S.escova(t, 0.07, k % 2 ? 0.25 : 0.45, k % 2 ? 2200 : 1100, g) : null); if (acs) x.push(...baixos(acDe(i), tempos));
       return { bpm: r.bpm, sons: x };
     } });
     const lat = S.latencia(), medida = S._lat !== undefined, difs = []; let desvio = 0;
     // cada casa se apaga quando a mão está chegando nela
     const chegou = (k) => { while (limpo < k) { limpo++; if (limpo >= 0) o.grade.marca(p.de + limpo % o.len, ''); } };
-    s.botoes([{ texto: 'Parar', icone: 'parar', acao: () => resolve({ motivo: 'parou' }) }, { texto: 'Mais devagar', icone: 'lento', acao: () => { r.bpm = Math.max(r.piso, r.bpm * 0.88); r.seq = 0; painel(); s.retorno('Mais devagar a partir da próxima volta.'); } }]);
+    s.botoes([{ texto: 'Parar', icone: 'parar', acao: () => resolve({ motivo: 'parou' }) }, p.livre ? null : { texto: 'Mais devagar', icone: 'lento', acao: () => { r.bpm = Math.max(r.piso, r.bpm * 0.88); r.seq = 0; painel(); s.retorno('Mais devagar a partir da próxima volta.'); } }]);
     const pr = new Promise((ok) => { resolve = ok; });
     s.ouvir((q) => {
       const e = at.em(q.t - lat), g = (e.i * tempos + e.b) * 2, meio = e.bt / 2;
-      if (acs && e.b >= -0.3) { const i = e.b > tempos - 0.3 ? e.i + 1 : e.i; if (i !== acAt) { acAt = i; s.ja.reiniciar(acDe(i), acs.length > 1 ? acs : s.conhecidos, 0, q.t - 0.12); } const v = s.ja.ouvir(q); if (v && v.ok) V(i).ac = true; }
+      if (acs && e.b >= -0.3) { const i = e.b > tempos - 0.3 ? e.i + 1 : e.i; if (i !== acAt) { acAt = i; s.ja.reiniciar(acDe(i), acs.length > 1 ? acs : s.conhecidos, 0, q.t - 0.12, p.comAcorde ? 0.4 : undefined); } const v = s.ja.ouvir(q); if (v && v.ok) V(i).ac = true; }
       if (q.ataque) {
         const ea = at.em(q.ataque.t - lat - desvio), m = casar((ea.i * tempos + ea.b) * 2, ea.bt / 2, o.sl, p.de, o.len, (k) => V(Math.floor(k / o.len)).erros[p.de + k % o.len] !== undefined);
-        if (m) { const vt = V(Math.floor(m.k / o.len)), k = p.de + m.k % o.len; if (m.ar) { if (!r.doApp.includes(k)) vt.ar++; } else { /* no 3 vazio pode ser só o baixo do app */ chegou(m.k); vt.erros[k] = medida ? m.d + desvio : 0; o.grade.marca(k, 'ok'); o.mao.ouviu(k % 2 === 1); difs.push(m.d + desvio); if (difs.length > 12) difs.shift(); if (difs.length >= 6) desvio = Math.max(-0.09, Math.min(0.09, mediana(difs))); } }
+        if (m && m.k >= demo * o.len) { const vt = V(Math.floor(m.k / o.len)), k = p.de + m.k % o.len; if (m.ar) { if (!r.doApp.includes(k)) vt.ar++; } else { /* no 3 vazio pode ser só o baixo do app */ chegou(m.k); vt.erros[k] = medida ? m.d + desvio : 0; o.grade.marca(k, 'ok'); o.mao.ouviu(k % 2 === 1); difs.push(m.d + desvio); if (difs.length > 12) difs.shift(); if (difs.length >= 6) desvio = Math.max(-0.09, Math.min(0.09, mediana(difs))); } }
       }
       const jan = Math.min(0.17, meio * 0.42) + 0.08;
       while ((g - visto) * meio > jan + Math.abs(desvio)) { const k = p.de + visto % o.len; if (visto >= 0 && o.sl[k] !== '.' && V(Math.floor(visto / o.len)).erros[k] === undefined && limpo - visto < o.len) o.grade.marca(k, 'nao'); visto++; }
       if (visto >= (fechada + 1) * o.len) {
-        const vt = V(fechada), x = r.volta(vt); fechada++; painel(); Batida.aoFechar(x, r);
-        if (acs) { semAc = vt.ac ? 0 : semAc + 1; if (semAc >= 2 && x.boa) { x.frase = `A batida está boa. O ${T.ACORDES[acDe(fechada - 1)].nome} não soou inteiro: confira os dedos.`; semAc = 0; } }
+        const vt = V(fechada); if (acs) vt.nome = T.ACORDES[acDe(fechada)].nome; const x = r.volta(vt); fechada++; painel(); Batida.aoFechar(x, r);
+        if (acs && !p.comAcorde) { semAc = vt.ac ? 0 : semAc + 1; if (semAc >= 2 && x.boa) { x.frase = `A batida está boa. O ${T.ACORDES[acDe(fechada - 1)].nome} não soou inteiro: confira os dedos.`; semAc = 0; } }
         if (x.acao === 'pronto' || x.acao === 'isolar' || x.acao === 'cansou' || x.acao === 'surdo') { resolve({ motivo: x.acao, slot: x.slot }); return; } s.retorno(x.frase, x.boa ? 'sim' : x.acao === 'freia' ? 'dica' : 'nao');
       }
     });
-    let acTela = null; s.quadro(() => {
-      const f = at.pos(); o.mao.por(f, f > -0.3 && o.toca(f)); if (f < 0) { const c = Math.floor(cont + f); o.cont.textContent = f > -cont ? c % Math.max(2, tempos) + 1 : ''; o.grade.aqui(-1); } else { if (o.cont.textContent) o.cont.textContent = ''; const k = Math.floor(f * 2 + 0.5); chegou(k); o.grade.aqui(p.de + k % o.len); }
-      if (acs) { const i = Math.max(0, Math.floor(f / tempos + 0.02)), id = acDe(i); if (id !== acTela) { acTela = id; s.braco.acorde(id); } const px = acDe(i + 1); if (acs.length > 1) { const troca = acDe(i - i % por + por); prox.textContent = T.ACORDES[troca].nome; s.braco.proximo(px !== id && f / tempos - i > 0.45 ? px : null); } }
+    let acTela = null, avisoDemo = 0; if (demo) s.retorno('Mão esquerda deitada nas cordas, para abafar. Escute.'); s.quadro(() => {
+      const f = at.pos(); if (demo && avisoDemo < 2) { if (!avisoDemo && f > demo * tempos - 2) { avisoDemo = 1; s.retorno('Prepare a mão...', 'dica'); } else if (avisoDemo === 1 && f > demo * tempos - 0.3) { avisoDemo = 2; s.retorno('Agora você!', 'dica'); } } o.mao.por(f, f > -0.3 && o.toca(f)); if (f < 0) { const c = Math.floor(cont + f); o.cont.textContent = f > -cont ? c % Math.max(2, tempos) + 1 : ''; o.grade.aqui(-1); } else { if (o.cont.textContent) o.cont.textContent = ''; const k = Math.floor(f * 2 + 0.5); chegou(k); o.grade.aqui(p.de + k % o.len); }
+      if (acs) { const i = Math.max(0, Math.floor(f / tempos + 0.02)), id = acDe(i); if (o.faixa) o.faixa.aqui(i % acs.length); if (id !== acTela) { acTela = id; s.braco.acorde(id); } const px = acDe(i + 1); if (acs.length > 1) { const troca = acDe(i - i % por + por); if (prox) prox.textContent = T.ACORDES[troca].nome; s.braco.proximo(px !== id && f / tempos - i > 0.45 ? px : null); } }
     });
     const res = await s.seguir(pr); at.parar(); s.limpar(); res.bpm = r.bpm; res.provado = r.provado; res.ini = ini; return res;
   }
@@ -213,32 +224,11 @@
     }
   }
 
-  // ==================== treino diário, aberto desde o primeiro dia ====================
-  const NIVEIS = [
-    { ritmo: 'r4', alvo: 72, titulo: 'Para baixo, no pulso', resumo: 'A mão vira um relógio' },
-    { ritmo: 'sobe', alvo: 64, titulo: 'Desce e sobe', resumo: 'A subida aproveita o caminho de volta' },
-    { ritmo: 'dbc', alvo: 68, titulo: 'Baixo, baixo-cima', resumo: 'A primeira metade do ritmo famoso' },
-    { ritmo: 'pop', alvo: 68, titulo: 'Baixo, baixo-cima, cima-baixo-cima', resumo: 'O ritmo de mil músicas, em duas metades' },
-    { ritmo: 'pop', alvo: 72, acordes: ['Em'], titulo: 'O ritmo com um acorde', resumo: 'Só o Em, para a mão direita não se distrair' },
-    { ritmo: 'pop', alvo: 72, acordes: ['Em', 'G'], titulo: 'O ritmo trocando de acorde', resumo: 'Em e G, dois compassos cada' },
-    { ritmo: 'pop', alvo: 87, acordes: ['Em7', 'Gww', 'Dsus4', 'A7sus4'], porAcorde: 1, chave: 'popw', titulo: 'Na velocidade de Wonderwall', resumo: 'Os quatro acordes do começo, a 87 por minuto' }
-  ];
-  const melhor = (n) => E.d.batida[chaveDe(n)] || 0, feito = (n) => melhor(n) >= n.alvo, atual = () => { const i = NIVEIS.findIndex((n) => !feito(n)); return i < 0 ? NIVEIS.length - 1 : i; };
-  const treinar = (qual) => L.abrir('Treino da batida', async (s) => {
-    let i = qual === undefined ? atual() : qual; const t0 = Date.now(); s.conhecidos = ['Em', 'G', 'D', 'C'];
-    for (;;) {
-      const n = NIVEIS[i], a = NIVEIS[i - 1], tinha = melhor(n); s.progresso(i, NIVEIS.length);
-      if (a && melhor(a) && Date.now() - t0 < 5000) { const k = Math.min(melhor(a), a.alvo) * 0.85; await comPulso(s, Object.assign({ de: 0, ate: 8, titulo: 'Aquecimento', texto: 'O ritmo de antes, só para soltar a mão.', pedir: 2, max: 6 }, a, { bpm: k, alvo: k })); }
-      await passo(s, n); const m = melhor(n), prox = NIVEIS[i + 1]; s.progresso(i + (feito(n) ? 1 : 0), NIVEIS.length);
-      s.cena({ titulo: feito(n) ? 'Passo concluído' : 'Bom treino', texto: feito(n) ? n.titulo : m > tinha && m ? `Você chegou a ${m} por minuto. O alvo é ${n.alvo}.` : 'Repetir um pouco por dia vale mais que muito de uma vez.', meio: el('div', { class: 'au-final' }, el('div', { class: 'au-capa' }, el('span', null, feito(n) && prox ? 'Próximo passo' : 'Este passo'), el('b', null, (feito(n) && prox ? prox : n).titulo), el('span', null, (feito(n) && prox ? prox : n).resumo))) });
-      const v = await s.escolher([{ texto: 'Por hoje chega', v: 0 }, { texto: feito(n) && prox ? 'Próximo passo' : 'Mais uma vez', forte: true, v: 1 }]); if (!v) return; if (feito(n) && prox) i++;
-    }
-  });
   const setas = (ritmo) => el('span', { class: 'bt-mini', 'aria-hidden': 'true' }, [...A.RITMOS[ritmo].slots[4]].map((x, k) => el('i', { class: x === '.' ? 'ar' : k % 2 ? 'cima' : '', html: x === '.' ? '' : SETA[x] })));
 
   // figura viva para as explicações
   raiz.Figuras.mao = (p) => { const sl = A.RITMOS[p.ritmo || 'sobe'].slots[4], m = new Mao(), g = new Grade(sl, 0, 8), cx = el('div', { class: 'bat' }, el('div', { class: 'bat-palco' }, m.el), g.el), t0 = performance.now(); let visto = false; const q = () => { if (cx.isConnected) visto = true; else if (visto) return; const f = (performance.now() - t0) / 1150; m.por(f, sl[Math.round(f * 2) % 8] !== '.'); g.aqui(Math.floor(f * 2 + 0.5) % 8); requestAnimationFrame(q); }; requestAnimationFrame(q); return cx; };
 
-  const Batida = raiz.Batida = { passo, treinar, NIVEIS, atual, melhor, feito, setas, esperando() {}, aoFechar() {}, Ritmista, comPulso, noSeuTempo, Mao };
+  const Batida = raiz.Batida = { passo, setas, sons, baixos, guardar, esperando() {}, aoFechar() {}, Ritmista, comPulso, noSeuTempo, Mao, Faixa };
   L.PASSOS.ritmo = passo;
 })(typeof window !== 'undefined' ? window : globalThis);

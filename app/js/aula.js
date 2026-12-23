@@ -382,5 +382,5 @@
   });
   const treinarTroca = (a, b) => abrir('Troca', (s) => { s.conhecidos = [a, b]; return passoTroca(s, { a, b }); });
 
-  window.Aula = { PASSOS, FIM, final, rampa, placar, gravador, esperarAcorde, esperarNota, btToquei, fazerAula, afinar, tocarMusica, treinarTroca, abrir, dedilhar, batidasDe, comBanda, semPressa, Sessao, placar, nomeAc, _int: { explicar, trechoDificil } };
+  window.Aula = { PASSOS, FIM, discordar, passoAfinar, final, rampa, placar, gravador, esperarAcorde, esperarNota, btToquei, fazerAula, afinar, tocarMusica, treinarTroca, abrir, dedilhar, batidasDe, comBanda, semPressa, Sessao, placar, nomeAc, _int: { explicar, trechoDificil } };
 })();

@@ -54,6 +54,8 @@
     }
     // contorno do próximo acorde
     proximo(id) { this.fant.replaceChildren(); if (!id) return; const ac = T.ACORDES[id]; ac.casas.forEach((c, i) => { if (c > 0) this.fant.append(s('circle', { cx: X(c), cy: Y(6 - i), r: 12, class: 'd' + ac.dedos[i] })); }); }
+    // dedos que não saem do lugar entre dois acordes
+    ficam(ds) { this.dedos.forEach((g, d) => g.classList.toggle('fica', ds.includes(d))); }
     estadoCorda(corda, estado) { this.cordas[corda].classList.remove('boa', 'ruim'); if (estado) this.cordas[corda].classList.add(estado); }
     ondeErrou(corda, casa) { if (!corda || casa > CASAS) return; this.por(this.erro, corda, casa); this.erro.classList.add('on'); clearTimeout(this.te); this.te = setTimeout(() => this.erro.classList.remove('on'), 1600); }
     vibrar(corda) { const g = this.cordas[corda]; if (!g) return; g.classList.remove('vibra'); void g.getBoundingClientRect(); g.classList.add('vibra'); }

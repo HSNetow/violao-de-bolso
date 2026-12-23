@@ -21,6 +21,10 @@
       nome: 'Em', extenso: 'Mi menor', casas: [0, 2, 2, 0, 0, 0], dedos: [0, 2, 3, 0, 0, 0],
       dica: 'O acorde mais fácil do violão. Dedo 2 na 5ª corda e dedo 3 na 4ª corda, ambos na casa 2. Toque as 6 cordas.'
     },
+    Em12: {
+      nome: 'Em', extenso: 'Mi menor com os dedos 1 e 2', casas: [0, 2, 2, 0, 0, 0], dedos: [0, 1, 2, 0, 0, 0],
+      dica: 'O mesmo Em, com o dedo 1 na 5ª corda e o dedo 2 na 4ª. Na troca com o G, o dedo 1 não sai do lugar.'
+    },
     D69: {
       nome: 'D6/9', extenso: 'Ré com sexta e nona (baixo em Fá#)', casas: [2, 0, 0, 2, 0, 0], dedos: [2, 0, 0, 3, 0, 0],
       dica: 'O segundo acorde de "A Horse With No Name". Use os mesmos dedos do Em, mas leve o dedo 2 para a 6ª corda e o dedo 3 para a 3ª corda, ambos na casa 2.'
@@ -38,8 +42,8 @@
       dica: 'É o Em com o dedo 1 na 3ª corda, casa 1. Toque as 6 cordas.'
     },
     A: {
-      nome: 'A', extenso: 'Lá maior', casas: [-1, 0, 2, 2, 2, 0], dedos: [0, 0, 1, 2, 3, 0],
-      dica: 'Três dedos lado a lado na casa 2 (4ª, 3ª e 2ª cordas). Fica apertado: incline os dedos. Não toque a 6ª corda.'
+      nome: 'A', extenso: 'Lá maior', casas: [-1, 0, 2, 2, 2, 0], dedos: [0, 0, 2, 1, 3, 0],
+      dica: 'Três dedos na casa 2: o 2 na 4ª corda, o 1 na 3ª e o 3 na 2ª. Assim o dedo 1 já está no lugar do D. Não toque a 6ª corda.'
     },
     D: {
       nome: 'D', extenso: 'Ré maior', casas: [-1, -1, 0, 2, 3, 2], dedos: [0, 0, 0, 1, 3, 2],

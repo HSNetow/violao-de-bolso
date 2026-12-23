@@ -336,7 +336,7 @@
   }
   // que tríades cada acorde do app representa, e quanta folga merece (acordes sem terça são ambíguos)
   const TRIADES = {
-    E: [[4]], A: [[9]], D: [[2]], G: [[7]], C: [[0]], Em: [[16]], Am: [[21]], Dm: [[14]], G1: [[7]], C1: [[0]], F: [[5]], Gww: [[7]],
+    E: [[4]], A: [[9]], D: [[2]], G: [[7]], C: [[0]], Em: [[16]], Em12: [[16]], Am: [[21]], Dm: [[14]], G1: [[7]], C1: [[0]], F: [[5]], Gww: [[7]],
     Fmaj7: [[5], 0.6], Am7: [[21, 0], 0.4], Bm7: [[23, 2], 0.6], Dsus2: [[2], 1.6], D69: [[2, 23], 1], Em7: [[16, 7], 0.6], Dsus4: [[2, 7], 1.6], A7sus4: [[9, 2], 1.8], Cadd9: [[0], 0.8]
   };
   const triades = (id, capo) => TRIADES[id][0].map((k) => (k % 12 + (capo || 0)) % 12 + (k > 11 ? 12 : 0));
@@ -345,7 +345,9 @@
   class JuizAcorde {
     constructor() { this.afin = 0; this.tmp = new Float64Array(24); this.media = new Float64Array(24); this.reiniciar(null); }
     // id: acorde esperado; outros: acordes que o aluno conhece e poderia ter tocado no lugar
-    reiniciar(id, outros, capo, t) {
+    // justo: quanto o esperado precisa ganhar dos outros; no treino de troca, ficar no mesmo acorde não pode contar
+    reiniciar(id, outros, capo, t, justo) {
+      this.justo = justo;
       this.novo = this.aceito !== id; this.id = id; this.capo = capo || 0; this.desde = t || 0; this.tAtaque = -9; this.n = 0; this.media.fill(0); this.decidiu = false; this.firme = 0;
       if (!id) return;
       this.alvo = triades(id, this.capo); this.folga = 0.5 + (TRIADES[id][1] || 0);
@@ -366,7 +368,7 @@
       const a = nota(this.alvo); let mo = -99, qual = null;
       for (const o of this.outros) { const v = nota(o.k); if (v > mo) { mo = v; qual = o.id; } }
       if (semBatida) { this.firme = a > -0.5 && a >= mo + 0.4 ? (this.firme || 0) + 1 : 0; if (this.firme < 5) return null; this.firme = 0; this.decidiu = true; this.aceito = this.id; return { ok: true, t: q.t - 0.25 }; }
-      if (a > -1.5 - this.folga && a >= mo - this.folga) { this.decidiu = true; this.aceito = this.id; return { ok: true, t: this.tAtaque }; }
+      if (a > -1.5 - this.folga && a >= mo + (this.justo === undefined ? -this.folga : this.justo)) { this.decidiu = true; this.aceito = this.id; return { ok: true, t: this.tAtaque }; }
       if (this.n >= 16) { this.decidiu = true; return { ok: false, ouvido: mo > -0.5 && mo > a + this.folga + 0.8 ? qual : null }; }
       return null;
     }

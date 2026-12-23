@@ -16,6 +16,8 @@
   const RITMOS = {
     r1: { nome: 'uma batida por compasso', slots: { 4: 'B.......', 3: 'B.....', 6: 'B.....' } },
     r4: { nome: 'para baixo em cada tempo', slots: { 4: 'B.B.B.B.', 3: 'B.B.B.' } },
+    uma: { nome: 'baixo, baixo, baixo, baixo-cima', slots: { 4: 'B.B.B.BC' } },
+    duas: { nome: 'baixo, baixo, cima, cima', slots: { 4: 'B.BC.C..' } },
     sobe: { nome: 'baixo e cima sem parar', slots: { 4: 'BCBCBCBC', 3: 'BCBCBC' } },
     dbc: { nome: 'baixo, baixo-cima', slots: { 4: 'B.BCB.BC', 3: 'B.BCBC' } },
     pop: { nome: 'baixo, baixo-cima, cima-baixo-cima', slots: { 4: 'B.BC.CBC', 3: 'B.BCBC' } }

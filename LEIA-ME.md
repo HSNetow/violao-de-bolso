@@ -1,16 +1,17 @@
 # Violão de Bolso
 
-App pessoal para aprender violão no celular. O microfone ouve o que você toca e o app espera por você.
+App pessoal para treinar violão no celular: batida da mão direita e troca de acordes. O microfone ouve o que você toca.
 Funciona no navegador; não precisa de loja de aplicativos.
 
 ## Por onde começar
 
-1. Abra o app e toque no cartão grande do topo da tela **Aulas**. Ele sempre mostra a próxima coisa a fazer.
-2. Na primeira vez, o app afina o violão com você, corda por corda. Ele confere de novo a cada 3 horas.
-3. Faça uma aula por dia. Cada uma tem de 5 a 10 minutos e termina numa música.
+1. Abra o app e toque em **Treino de hoje**. São uns 10 minutos: uma batida, duas trocas de acordes e uma sequência
+   com as duas coisas juntas.
+2. O app escolhe pelo que você já fez: avança quando você chega ao alvo e volta ao que ainda está fraco.
+3. Para treinar uma coisa só, use as telas **Batidas**, **Trocas** e **Músicas**. Nada é trancado.
 
-Se o app não reconhecer algo que você tocou certo, use **Toquei certo**. A aula continua e o som fica
-guardado no aparelho (em Ferramentas), para a escuta poder ser corrigida depois. **Pular** também está sempre lá.
+Se o app não reconhecer algo que você tocou certo, use **Toquei certo**. O treino continua e o som fica
+guardado no aparelho (em Mais), para a escuta poder ser corrigida depois.
 
 ## Como abrir
 
@@ -39,31 +40,40 @@ No menu de compartilhar do Safari, **Adicionar à Tela de Início** cria o ícon
 - Evite fone Bluetooth: ele troca o microfone do celular pelo do fone, que é pior para violão.
 - Violão afinado. O app compara a altura do que você toca com a nota pedida.
 
-## O que você aprende
+## O treino
 
-| Fase | Aulas | O que toca no fim |
-|---|---|---|
-| Primeiras melodias | 1 a 6 | Ode à Alegria, Jingle Bells, Parabéns, O Rei da Montanha |
-| Acordes que viram música | 7 a 10 | Você faz os acordes e o app faz a melodia: Noite Feliz, Parabéns |
-| A mão do ritmo | 11 a 14 | Para baixo, para cima e o ritmo ↓ ↓↑ ↑↓↑, até Amazing Grace |
-| Som de violeiro | 15 e 16 | House of the Rising Sun dedilhada e Für Elise |
+### Batidas
 
-Cada aula segue a mesma ordem: ouvir, fazer sem relógio, repetir só o pedaço difícil, tocar devagar com a banda e
-apresentar. A apresentação é gravada para você se ouvir.
+Seis, da mais simples à mais usada: ↓ ↓ ↓ ↓, depois ↓ ↓ ↓ ↓↑, ↓ ↓↑ ↓ ↓↑, ↓ ↓↑ ↑, ↓ ↓↑ ↑↓↑ e ↓↑ sem parar.
+O app toca duas voltas, depois é você, com as cordas abafadas. Três voltas certas aceleram; duas ruins freiam.
+Os botões − e + mudam a velocidade na hora.
 
-As melodias escritas no app são de domínio público. O app não tem letras.
+### Trocas
 
-### Treino da batida
+Um minuto indo e voltando entre dois acordes. O relógio só anda depois do primeiro acorde, e só conta quando o
+acorde novo soa. No fim aparecem a sua marca, as anteriores e qual lado da troca demora mais.
 
-Fica na tela **Aulas**, logo abaixo da próxima aula, e pode ser feito desde o primeiro dia: os quatro primeiros dos
-sete passos são com as cordas abafadas, sem acorde. Poucos minutos por dia bastam.
+São 20 trocas, na ordem do quanto os dedos andam:
 
-1. **Olhe a mão.** Ela desce e sobe sem parar, com o "1 e 2 e 3 e 4 e" acendendo embaixo.
-2. **No seu tempo.** O ritmo vem em pedaços (↓ ↓↑, depois ↑↓↑) e o app espera cada batida. Ele mede a sua velocidade.
-3. **Com o tique.** Começa nessa velocidade. Três voltas boas aceleram; duas ruins freiam.
-4. **Só o que falhou.** O app diz qual batida faltou ("a subida depois do 3") e, se ela faltar quatro vezes seguidas,
-   separa aquele pedaço.
-5. **Com acorde.** Primeiro Em parado, depois Em e G, e por fim os quatro acordes de Wonderwall a 87 por minuto.
+| Grupo | Exemplos |
+|---|---|
+| Quase nada se mexe | E e Em, Am e C, C e F |
+| O mesmo desenho muda de corda | Em e Am, E e Am |
+| Um dedo mostra o caminho | A e D, E e A, E e D, Em e G, G e D, A e C |
+| Todos os dedos saltam | G e A, G e C, C e D |
+
+O alvo é 30 por minuto (um acorde a cada 2 segundos) e depois 60 (um por segundo). O F é a versão sem pestana.
+
+### Sequências
+
+Batida e troca juntas, com baixo e bumbo, na batida que você escolher. Toda troca que aparece aqui existe na lista de
+trocas. Entre elas estão os acordes de Wonderwall em versão simples, o refrão e o verso de Hurt, E D G A e o caminho
+G D A C F. A velocidade só sobe quando a batida e o acorde estão certos.
+
+### Aulas de melodia
+
+O curso anterior, com 16 aulas nota por nota, continua em **Mais**. As melodias escritas no app são de domínio
+público. O app não tem letras.
 
 ## As suas músicas
 
@@ -82,6 +92,7 @@ depois na velocidade normal.
 
 - O microfone não distingue palhetada para baixo de palhetada para cima. O app confere o tempo; as setas guiam a direção.
 - A mesma nota uma oitava acima ou abaixo costuma ser aceita.
+- No F sem pestana, se o dedo 3 abafar a corda, o som vira Am e o app não aceita.
 - O app não vê a sua mão. Postura e posição do pulso ficam de fora.
 - A escuta foi medida com gravações de violão de verdade, mas não com o seu violão e o seu iPhone.
 
@@ -104,6 +115,8 @@ Tudo roda no aparelho. Nenhum áudio é enviado.
 node testes/teste-escuta.js    # notas e acordes em volume de celular, com e sem música no alto-falante
 node testes/teste-eco.js       # aluno mudo com a banda tocando: nada pode contar como dele
 node testes/teste-batida.js    # as decisões do treino da batida: acelerar, frear, separar o pedaço
+node testes/teste-treino.js    # o que a tela diz dos dedos contra o desenho real dos acordes
+node testes/teste-trocas.js    # as 20 trocas: conta quem troca e não conta quem fica no mesmo acorde
 node testes/teste-musicas.js   # melodias, acordes e aulas coerentes entre si
 node testes/teste-analise.js   # análise de gravação contra a linha do tempo de Hurt revisada à mão
 ```
@@ -120,7 +133,8 @@ app/js/escuta.js                julga notas e acordes
 app/js/captura.js, som.js       microfone, violão gravado, banda
 app/js/musicas.js, aulas.js     melodias e o caminho das 16 aulas
 app/js/aula.js                  o motor de cada passo da aula
-app/js/batida.js                a mão animada e o treino da batida
+app/js/treino.js                batidas, trocas e sequências: conteúdo e exercícios
+app/js/batida.js                a mão animada e o motor da batida
 app/js/minhas.js, analise.js    músicas do usuário e análise da gravação
 app/js/braco.js, pauta.js, figuras.js   desenhos
 app/js/app.js, ui.js, estado.js telas e progresso
@@ -128,6 +142,7 @@ app/sons/violao.mp3             notas de violão (GuitarSet, CC BY 4.0)
 servidor.js, iniciar.bat        servidor local
 ```
 
+Para mudar batidas, trocas ou sequências, edite as listas no começo de `app/js/treino.js`.
 Para criar uma aula, copie um bloco em `app/js/aulas.js`. Para uma melodia, `app/js/musicas.js`.
 Ao mudar o app, suba a versão do cache em `app/sw.js` e o `VERSAO` em `app/js/app.js`.
 

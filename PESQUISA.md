@@ -286,3 +286,50 @@ ainda no iPhone do aluno nem com o violão dele.
 - Contar os "e" (lido em resumo): https://justinguitar.com/guitar-lessons/counting-ands-b1-305
 - Batida (lido em resumo): https://www.guitar-pro.com/academy/l/49330-strumming
 - Ritmo (lido em resumo): https://rhythmguitar.org/learn-rhythm-guitar
+
+## Sétima rodada: menos curso, mais treino
+
+O aluno tocou 15 minutos e não gostou da reformulação: para o nível dele, melodias e etapas explicadas não valiam o
+tempo. O pedido foi direto: primeiro os ritmos da mão direita, depois a troca entre acordes fáceis de montar um depois
+do outro, em sequências que soem como música.
+
+### O que a pesquisa disse
+
+- **Trocas de um minuto**: dois acordes, um minuto, contar só as trocas limpas e anotar a marca (FaChords, página
+  lida). O JustinGuitar usa o mesmo exercício e mira 60 por minuto (lido só no resumo da busca: o site recusou a leitura).
+- **Dedo âncora e desenho em bloco**: um dedo que fica, ou o desenho inteiro que muda de corda, tornam a troca mais
+  fácil (MusicRadar, página lida). Am e C, Em e G aparecem como pares fáceis (Cursa, página lida).
+- **A mão direita não para na troca**: mesmo que o acorde novo atrase, o ritmo segue (Fundamental Changes e FaChords,
+  páginas lidas).
+- **Ordem dos acordes**: E, depois A, D e E pelo dedo âncora, depois os menores, C e G (JustinGuitar, só resumo).
+
+### A ordem das trocas é um cálculo daqui
+
+Nenhuma fonte lista as trocas da mais fácil para a mais difícil. A ordem do app vem do desenho dos acordes: quantos
+dedos ficam, escorregam, andam juntos ou saltam, e quanto cada um anda. É um critério de movimento, não uma medição
+com alunos. O alvo de 30 por minuto também é daqui: equivale a um acorde a cada 2 segundos.
+
+O dedilhado do A mudou para 2-1-3, porque assim o dedo 1 já fica no lugar do D e escorrega a partir do E.
+
+### A escuta das trocas
+
+Pares parecidos dividem duas das três notas (E e Em, Am e C). Com a regra antiga, 23% das batidas de quem
+não trocava entre E e Em contavam como troca. No treino de troca o acorde pedido agora precisa ganhar do outro com margem.
+
+| As 20 trocas, 1.200 batidas de cada tipo | Contadas como troca |
+|---|---|
+| Aluno troca certo | 100% |
+| Aluno fica no mesmo acorde | menos de 1% |
+| Aluno troca, com uma corda abafada em cada batida | 95% |
+
+A queda com corda abafada vem quase toda do F: sem a nota Fá (dedo 3) ele soa como Am, e o app pede de novo.
+
+Medido com notas de violão reais montadas em acordes, em volume de celular. Ainda não foi medido com o violão e o iPhone do aluno.
+
+### Fontes desta rodada
+
+- https://www.fachords.com/chord-transition-tips/
+- https://www.fundamental-changes.com/changing-chords-while-strumming/
+- https://www.musicradar.com/how-to/guitar-basics-speed-up-your-chord-changes-with-this-easy-lesson
+- https://cursa.app/pt/artigo/acordes-no-violao-como-memorizar-trocar-mais-rapido-e-soar-limpo-desde-o-comeco
+- https://justinguitar.com/guitar-lessons/one-minute-changes-exercise-b1-110 (só o resumo da busca)
