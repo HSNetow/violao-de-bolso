@@ -40,6 +40,19 @@ No menu de compartilhar do Safari, **Adicionar à Tela de Início** cria o ícon
 - Evite fone Bluetooth: ele troca o microfone do celular pelo do fone, que é pior para violão.
 - Violão afinado. O app compara a altura do que você toca com a nota pedida.
 
+## A aula "A batida, comigo"
+
+É uma aula de uns 5 minutos, em teste, com uma batida só: ↓ ↓↑. A bateria não para do começo ao fim.
+
+1. Você escuta a música com a batida, e depois só balança a mão.
+2. O app toca junto com você e vai baixando o próprio som, até você ficar sozinho.
+3. Se algo falhar, ele volta a tocar com você e mostra o que mudar: a subida, a descida, a pressa ou a mão que
+   encosta quando devia passar no ar.
+4. Entra o acorde E, do mesmo jeito.
+5. No fim é música: *When the Saints Go Marching In*, você nas partes em E e o app nas outras.
+
+O app só avalia quando está calado. Enquanto os dois tocam juntos não há nota.
+
 ## O treino
 
 ### Batidas

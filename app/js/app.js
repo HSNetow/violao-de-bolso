@@ -3,7 +3,7 @@
   'use strict';
   const { el, icone, estrelas, aviso } = window.UI;
   const E = window.Estado, A = window.Aulas, M = window.Musicas, T = window.Teoria, L = window.Aula, S = window.Som, W = window.Minhas, B = window.Batida, R = window.Treino;
-  const VERSAO = '2026.12.22c';
+  const VERSAO = '2026.12.31';
   const main = document.getElementById('conteudo'), abas = document.getElementById('abas');
   let aba = 'hoje', sub = null;
   const nomeAc = (id) => T.ACORDES[id].nome;
@@ -30,7 +30,8 @@
       const d = R.dia(), dias = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], linha = (ic, t, desc, f) => el('li', null, el('button', { class: 'item', onclick: f }, el('span', { class: 'it-ic' }, icone(ic)), el('span', { class: 'it-t' }, el('b', null, t), desc), icone('seta')));
       return [
         el('div', { class: 'semana' }, el('div', { class: 'dias' }, E.semana().map((x, i) => el('span', { class: (x.feito ? 'feito ' : '') + (x.hoje ? 'hoje' : '') }, dias[i]))), el('span', { class: 'miudo' }, E.minutosHoje() ? `${E.minutosHoje()} min hoje` : 'Dez minutos já contam')),
-        el('button', { class: 'destaque', onclick: () => R.hoje() }, el('span', { class: 'olho' }, 'Uns 10 minutos'), el('b', null, 'Treino de hoje'), el('span', null, 'Primeiro a batida, depois as trocas, depois os dois juntos.'), el('span', { class: 'play' }, icone('play'))),
+        el('button', { class: 'destaque', onclick: () => window.Piloto.abrir() }, el('span', { class: 'olho' }, E.d.piloto.vezes ? `Aula nova · feita ${E.d.piloto.vezes} ${E.d.piloto.vezes > 1 ? 'vezes' : 'vez'}` : 'Aula nova · uns 5 minutos'), el('b', null, 'A batida, comigo'), el('span', null, 'Toco junto, vou sumindo, e no fim vira música.'), el('span', { class: 'play' }, icone('play'))),
+        el('button', { class: 'destaque fim treino', onclick: () => R.hoje() }, el('span', { class: 'olho' }, 'Uns 10 minutos'), el('b', null, 'Treino de hoje'), el('span', null, 'Primeiro a batida, depois as trocas, depois os dois juntos.'), el('span', { class: 'play' }, icone('play'))),
         el('section', { class: 'fase' }, el('h2', null, 'O que tem nele'), el('p', { class: 'guia' }, 'Ou toque em um só para treinar separado.'), el('ol', { class: 'lista' },
           linha('batida', 'Batida', B.setas(d.batida.id), () => R.batida(d.batida)),
           d.trocas.map((t) => linha('troca', R.titulo(t), el('small', null, R.recTroca(t) ? `Sua marca: ${R.recTroca(t)} por minuto` : t.como), () => R.troca(t))),

@@ -1,12 +1,12 @@
 // Guarda os arquivos do app para abrir mesmo sem internet.
 // Estratégia: tenta a rede primeiro (pega sempre a versão nova) e usa o cache se falhar.
-const CACHE = 'violao-de-bolso-v16';
+const CACHE = 'violao-de-bolso-v17';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest', 'icone.svg',
   'icone-192.png', 'icone-512.png', 'icone-mascara-512.png', 'icone-apple-180.png',
-  'sons/violao.mp3', 'js/captura.js',
+  'sons/violao.mp3', 'sons/voz.mp3', 'js/captura.js',
   'js/teoria.js', 'js/dsp.js', 'js/cancelador.js', 'js/escuta.js', 'js/analise.js', 'js/musicas.js', 'js/aulas.js', 'js/ui.js', 'js/estado.js',
-  'js/som.js', 'js/braco.js', 'js/pauta.js', 'js/figuras.js', 'js/aula.js', 'js/batida.js', 'js/treino.js', 'js/minhas.js', 'js/app.js'
+  'js/som.js', 'js/braco.js', 'js/pauta.js', 'js/figuras.js', 'js/aula.js', 'js/batida.js', 'js/treino.js', 'js/piloto.js', 'js/minhas.js', 'js/app.js'
 ];
 
 self.addEventListener('install', (e) => {

@@ -321,9 +321,9 @@
   }
   // resultado da apresentação; devolve null para tocar de novo
   async function final(s, titulo, r, blob, oque) {
-    const n = !r.confia ? 2 : r.pct >= 0.85 ? 3 : r.pct >= 0.62 ? 2 : 1; S.aplauso(); window.Confete(n);
+    const n = r.aviso ? 0 : !r.confia ? 2 : r.pct >= 0.85 ? 3 : r.pct >= 0.62 ? 2 : 1; if (n) { S.aplauso(); window.Confete(n); }
     let url = null; if (blob) { url = URL.createObjectURL(blob); }
-    s.cena({ titulo: n === 3 ? 'Que apresentação!' : n === 2 ? 'Você tocou ' + titulo : 'Você foi até o fim', texto: r.confia ? `${r.certas} de ${r.total} ${oque} (${Math.round(r.pct * 100)}%)` : 'Tocou do começo ao fim.', meio: el('div', { class: 'au-final' }, estrelas(n), url ? el('div', { class: 'au-gravacao' }, el('span', null, 'Sua gravação'), el('audio', { controls: true, src: url })) : null) });
+    s.cena({ titulo: n === 3 ? 'Que apresentação!' : n === 2 ? 'Você tocou ' + titulo : 'Você foi até o fim', texto: r.confia ? `${r.certas} de ${r.total} ${oque} (${Math.round(r.pct * 100)}%)` : r.aviso || 'Tocou do começo ao fim.', meio: el('div', { class: 'au-final' }, n ? estrelas(n) : null, url ? el('div', { class: 'au-gravacao' }, el('span', null, 'Sua gravação'), el('audio', { controls: true, src: url })) : null) });
     if (url) s.limpezas.push(() => URL.revokeObjectURL(url));
     for (let pode = blob && navigator.canShare; ; pode = false) {
       const v = await s.escolher([pode ? { texto: 'Mostrar para alguém', icone: 'enviar', v: 'env' } : null, { texto: 'Tocar de novo', icone: 'repetir', v: 'rep' }, { texto: 'Concluir', forte: true, v: 'ok' }].filter(Boolean));

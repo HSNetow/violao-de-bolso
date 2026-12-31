@@ -333,3 +333,45 @@ Medido com notas de violão reais montadas em acordes, em volume de celular. Ain
 - https://www.musicradar.com/how-to/guitar-basics-speed-up-your-chord-changes-with-this-easy-lesson
 - https://cursa.app/pt/artigo/acordes-no-violao-como-memorizar-trocar-mais-rapido-e-soar-limpo-desde-o-comeco
 - https://justinguitar.com/guitar-lessons/one-minute-changes-exercise-b1-110 (só o resumo da busca)
+
+## Oitava rodada: treina, mas não ensina (2026-12-31)
+
+O aluno disse que o app treina e não ensina: não ensina o ritmo da mão direita e não flui como o Simply Guitar. No
+código, o motivo era claro. O treino mostrava a batida duas vezes, se calava e começava a medir. Faltava o meio do
+caminho: tocar junto e ir saindo aos poucos.
+
+### O que a pesquisa disse
+
+- **Liberação gradual** (eu faço, nós fazemos, você faz): é a parte do "nós" que faltava aqui.
+- **O Simply Guitar não ganha pela escuta.** Pelo review do guitar.com, ele nem julga o padrão da batida. O que ele tem
+  é um ciclo: vídeo, treino no seu ritmo, bateria simples e música, com volta atrás se errar muito.
+- **Mão constante e contagem em voz alta** antes do acorde (guitar-pro.com, guitarlessons.com).
+- **Ouvir e mexer o corpo antes do símbolo** (método Kodály).
+
+### A aula piloto
+
+Uma aula só, para ele testar antes de mudar o resto. Três decisões são daqui, não de uma fonte:
+
+- **A melodia anda no dobro da mão.** Com a mão a 54 por minuto, *When the Saints* soa a 108. A mão fica devagar e a
+  música soa na velocidade dela.
+- **Dueto num acorde só.** O aluno toca as partes em E; A e B7 são do app. Assim a batida não disputa com a troca.
+- **Sem nota enquanto o app toca junto.** Sem fone, o microfone ouve o app também.
+
+### O que foi testado
+
+| Aluno simulado | O que a aula fez |
+|---|---|
+| Toca certo | Nenhuma ajuda; 31 de 31 batidas na música |
+| Esquece as subidas | "Na subida, pegue só as cordas finas."; depois 30 de 31 |
+| Bate quando a mão devia passar no ar | "Depois da primeira, a mão sobe sem encostar." |
+| Não toca nada | Avisa que não ouviu e não dá nota no fim |
+
+São sons montados no computador. Ainda não foi testada com o violão e o iPhone do aluno, e só ele pode dizer se ensina.
+
+### Fontes desta rodada
+
+- https://guitar.com/reviews/accessories/simply-guitar-review/
+- https://education.nsw.gov.au/teaching-and-learning/curriculum/explicit-teaching/explicit-teaching-strategies/gradual-release-of-responsibility
+- https://guitarlessons.com/guitar-lessons/guitar-lessons-for-beginners/the-constant-strumming-technique/
+- https://www.guitar-pro.com/academy/l/49330-strumming
+- https://en.wikipedia.org/wiki/Kod%C3%A1ly_method
